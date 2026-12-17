@@ -1,0 +1,32 @@
+# Compilación
+target/
+**/target/
+instalador/salida/
+
+# Editor de notas (npm)
+node_modules/
+editor/build-meta.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Datos locales y de pruebas: nunca al repositorio
+run/
+reference/
+spec/
+shots/
+spike/
+cap/
+*.log
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+.env
+.aider*
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store

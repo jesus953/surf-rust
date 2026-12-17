@@ -1,0 +1,80 @@
+Surf Rust
+Copyright 2026 The Surf Rust contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE),
+except for the third-party material listed below, which keeps its own license.
+
+Surf Rust is an unofficial, community-made native reimplementation of the
+interface of Surf alpha 0.5.18. It is NOT affiliated with, endorsed by or
+supported by Deta GmbH. "Surf" and "Deta" are names of Deta GmbH; they are
+used here only to describe what this project is compatible with.
+
+-------------------------------------------------------------------------------
+Material from Surf alpha 0.5.18 (Deta GmbH)
+-------------------------------------------------------------------------------
+Surf alpha 0.5.18 is a closed-source application by Deta GmbH
+(https://deta.surf). The following files reproduce or are derived from it and
+are included with the permission of Surf's creator to share the alpha. They are
+NOT covered by this project's Apache-2.0 license; all rights remain with
+Deta GmbH:
+
+  - app/assets/icons/*.svg (interface icons; several are Tabler Icons, MIT,
+    https://tabler.io/icons — e.g. tabler-*.svg)
+  - app/assets/settings/tabs-*.jpg, theme-*.webp (Settings illustrations)
+  - app/assets/stuff/vendor-*.webp, app/assets/dotnoise-light-grey.png
+  - ai/assets/prompts/*.txt (AI prompts, byte for byte)
+  - editor/src/surf.generated.css and the CSS bundled into
+    app/assets/editor/editor.css (rules filtered from Surf's stylesheets)
+  - interface texts, measurements and the note schema that the code
+    reproduces (Spanish texts partly from the community patch of the alpha)
+
+Provider logos (app/assets/icons/provider-*.svg) are trademarks of OpenAI,
+Anthropic and Google, shown only to identify each provider.
+
+-------------------------------------------------------------------------------
+Fonts
+-------------------------------------------------------------------------------
+Inter (app/assets/fonts/Inter-Variable.ttf, app/assets/editor/fonts/*)
+  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+  SIL Open Font License 1.1 — https://openfontlicense.org
+
+SN Pro (app/assets/fonts/SNPro-Variable.ttf)
+  Tobias Whetton / Supernotes, based on Nunito
+  (Copyright 2014 The Nunito Project Authors)
+  SIL Open Font License 1.1 — https://openfontlicense.org
+
+Gambarino (app/assets/fonts/Gambarino-Regular.ttf)
+  Copyright 2016-2021 Indian Type Foundry. Gambarino is a trademark of the
+  Indian Type Foundry. Design: Théo Guillard.
+  ITF Free Font License (Fontshare) — https://fontshare.com/terms
+  This is NOT an open-source license.
+
+-------------------------------------------------------------------------------
+Bundled JavaScript
+-------------------------------------------------------------------------------
+Mozilla Readability (ai/assets/extract/readability*.js)
+  Copyright (c) 2010 Arc90 Inc — Apache License 2.0
+  (ai/assets/extract/LICENSE-readability.md)
+
+Note editor bundle (app/assets/editor/editor.js), built from editor/ with:
+  - Tiptap 2 (https://tiptap.dev) — MIT
+  - ProseMirror (https://prosemirror.net) — MIT
+  - lowlight — MIT; highlight.js — BSD-3-Clause
+  - linkifyjs, markdown-it, linkify-it, mdurl, orderedmap, rope-sequence,
+    w3c-keyname, crelt and other small dependencies — MIT
+  - entities — BSD-2-Clause; argparse — PSF-2.0
+  (exact list: editor/package-lock.json)
+
+-------------------------------------------------------------------------------
+Rust dependencies (compiled into surf-rs.exe)
+-------------------------------------------------------------------------------
+Among others: egui, eframe, epaint, egui-wgpu (MIT OR Apache-2.0);
+wgpu (MIT OR Apache-2.0); wry and webview2-com (MIT / Apache-2.0, MIT);
+windows-rs (MIT OR Apache-2.0); image, resvg/usvg (Apache-2.0 OR MIT);
+tiny-skia (BSD-3-Clause); serde, serde_json (MIT OR Apache-2.0);
+rusqlite (MIT) with bundled SQLite (public domain); rustls (Apache-2.0 OR
+ISC OR MIT); ring (Apache-2.0 AND ISC); webpki-roots (CDLA-Permissive-2.0);
+ICU4X crates (Unicode-3.0); snap (BSD-3-Clause); pulldown-cmark (MIT).
+Full list with licenses: `cargo tree` / `cargo metadata` in app/.
+
+Microsoft Edge WebView2 Runtime is NOT bundled; it is provided by Windows.

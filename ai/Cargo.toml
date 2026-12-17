@@ -1,0 +1,25 @@
+[package]
+name = "surf-ai"
+version = "0.1.0"
+edition = "2021"
+description = "Capa de IA del clon de Surf 0.5.18: chat en streaming (OpenAI, Anthropic y compatibles), prompts de Surf, contexto, citas, extracción de páginas y claves"
+publish = false
+
+# Crate independiente: no forma parte de ningún workspace.
+[workspace]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+# TLS con rustls + ring (sin aws-lc: no necesita NASM ni CMake en Windows) y raíces de Mozilla.
+# Cliente HTTP/1.1 propio (src/http.rs): bloqueante, sin runtime asíncrono, y la cancelación
+# cierra el socket de verdad.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[profile.dev]
+opt-level = 1

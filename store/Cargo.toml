@@ -1,0 +1,19 @@
+[package]
+name = "surf-store"
+version = "0.1.0"
+edition = "2021"
+description = "Capa de datos compatible con el perfil de Surf 0.5.18 (SQLite sffs + ficheros de recursos + JSON de escritorio/pestañas)"
+publish = false
+
+[dependencies]
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+# preserve_order: el JSON de `spaces.name` y el de IndexedDB se reescriben con las claves en su orden original.
+serde_json = { version = "1", features = ["preserve_order"] }
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+sha2 = "0.10"
+url = "2"
+unicode-segmentation = "1"
+unicode-normalization = "0.1"
+html-escape = "0.2"

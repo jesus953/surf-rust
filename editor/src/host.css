@@ -1,0 +1,235 @@
+/* Reglas propias de la página del editor (lo que en Surf hacían el resto de la interfaz, tippy.js o Svelte).
+   El aspecto del contenido sale de surf.generated.css (CSS original de Surf). */
+
+html {
+  font-size: 14px; /* Surf: 1rem = 14px */
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color-scheme: light;
+}
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important; /* el fondo lo pinta #sidebar-right (o nada, en los temas de cristal) */
+  font-size: 14px;
+  line-height: 21px;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#app-contents,
+.sidebar-right {
+  width: 100%;
+  height: 100%;
+}
+/* El panel de Surf redondea sus esquinas izquierdas; la vista web solo ocupa la zona bajo la cabecera,
+   así que aquí solo toca la inferior izquierda. El anfitrión puede cambiarla con --surf-panel-radius. */
+.sidebar-right {
+  border-radius: 0 0 0 var(--surf-panel-radius, 10.5px) !important;
+  color: rgb(17, 24, 39);
+}
+html[data-preset='glass'] .sidebar-right,
+html[data-preset='glass1'] .sidebar-right {
+  background: transparent !important; /* el cristal lo pinta la parte nativa detrás de la vista web */
+}
+.note-chat-input[hidden] {
+  display: none !important;
+}
+
+/* ---- capas flotantes (en Surf las coloca tippy.js) ---- */
+.surf-popup {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  width: max-content;
+  will-change: transform;
+}
+.surf-slash-popup {
+  position: fixed;
+  z-index: 9999;
+  max-width: 350px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.surf-bubble-popup {
+  z-index: 10010;
+  max-width: 350px;
+  height: auto !important;
+  line-height: 1.5;
+  cursor: default;
+}
+.surf-bubble-popup button {
+  cursor: pointer;
+}
+.surf-bubble-popup input {
+  color: var(--color-menu);
+}
+/* Texto de ayuda tras la «/» (Surf: span.suggestion[data-suggestion-placeholder]) */
+.tiptap span.suggestion.is-empty[data-decoration-content] {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  position: relative;
+}
+.tiptap span.suggestion.is-empty[data-decoration-content]::after {
+  content: attr(data-decoration-content);
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  top: 0;
+  left: 100%;
+  font-size: 0.95em;
+  letter-spacing: 0.01em;
+  width: max-content;
+  white-space: nowrap;
+  pointer-events: none;
+  margin-left: 0;
+  color: var(--color-text-muted);
+  border-radius: 0 0.4em 0.4em 0;
+}
+
+/* ---- textos fijos del CSS de Surf, en español ---- */
+html[data-locale='es'] .tiptap h1.is-empty:after { content: 'Título 1'; }
+html[data-locale='es'] .tiptap h2.is-empty:after { content: 'Título 2'; }
+html[data-locale='es'] .tiptap h3.is-empty:after { content: 'Título 3'; }
+html[data-locale='es'] .tiptap .details > div > [data-type='detailsContent'] > p:first-child:not(.is-empty):has(> br.ProseMirror-trailingBreak):before { content: 'Lista desplegable'; }
+
+/* ---- nodos de Surf que allí pinta un componente Svelte ---- */
+.tiptap .surf-embed {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0.5em 0;
+  padding: 0.5em 0.75em;
+  border: 1px solid var(--background-menu-muted);
+  border-radius: 8px;
+  background: var(--background-menu);
+  color: var(--color-text);
+  font-size: 0.9em;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tiptap .surf-embed-icon {
+  width: 1em;
+  height: 1em;
+  border-radius: 3px;
+  background: var(--color-text-muted);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+.tiptap .surf-embed-id {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 0.8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 50%;
+}
+.tiptap .surf-citation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5em;
+  height: 1.5em;
+  padding: 0 0.35em;
+  margin: 0 0.15em;
+  border-radius: 0.5em;
+  background: var(--background-menu-muted);
+  color: var(--color-text);
+  font-size: 0.75em;
+  font-weight: 500;
+  vertical-align: 0.1em;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tiptap loading.surf-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--color-text-muted);
+  font-size: 0.9em;
+  padding: 3px 2px;
+}
+.surf-spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: surf-spin 0.8s linear infinite;
+}
+.surf-spin {
+  animation: surf-spin 1s linear infinite;
+}
+@keyframes surf-spin {
+  to { transform: rotate(360deg); }
+}
+.tiptap .surf-note-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1em 0.6em;
+  border-radius: 0.5em;
+  background: var(--background-menu-muted);
+  color: var(--color-text);
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.tiptap think {
+  display: block;
+  opacity: 0.75;
+  border-left: 2px dotted var(--color-text-muted);
+  padding-left: 1ch;
+}
+/* HTML conservado que no se pinta en vivo (iframe, svg, vídeo…): ficha inerte */
+.tiptap .surf-keep-raw {
+  display: inline-block;
+  padding: 0 0.5em;
+  border: 1px dashed var(--color-text-muted);
+  border-radius: 5px;
+  color: var(--color-text-muted);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8em;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tiptap div.surf-keep-raw {
+  display: block;
+  margin: 0.5em 0;
+  padding: 0.35em 0.75em;
+}
+html.read-only .drag-handle,
+html.read-only .table-add-button {
+  display: none !important;
+}
+
+/* Barras de desplazamiento: reglas de Surf para Windows (`.os__windows { ::-webkit-scrollbar … }` en output-e1b2e7f.css).
+   En oscuro, la del editor la afina además `.dark .editor-wrapper::-webkit-scrollbar*` (extraída tal cual). */
+::-webkit-scrollbar { width: 6px; background: rgba(0, 0, 0, .04); }
+::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .1); border-radius: 12px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, .2); }
+::-webkit-scrollbar-button { display: none; }
+.dark ::-webkit-scrollbar { background: hsla(0, 0%, 100%, .06); }
+.dark ::-webkit-scrollbar-thumb { background: hsla(0, 0%, 100%, .2); }
+.dark ::-webkit-scrollbar-thumb:hover { background: hsla(0, 0%, 100%, .3); }
+
+/* Colores que Surf calcula del fondo de escritorio (ColorService). Valores por defecto = los del Surf de referencia
+   (fondo azulado); el anfitrión los sustituye con setCssVars()/setTheme(nombre, {vars}). Sin ellos los enlaces y la
+   selección de texto se quedarían sin color. */
+:root {
+  --base-color-hue: 222.6;
+  --base-color-saturation: 54.4;
+  --base-color-lightness: 88.8;
+  --base-color: hsl(222.6, 54.4%, 88.8%);
+  --contrast-color: hsl(222.6, 92%, 15.17%);
+}
+:root.dark {
+  --base-color-lightness: 12.5;
+  --base-color: hsl(222.6, 34.4%, 12.5%);
+  --contrast-color: hsl(222.6, 92%, 85%);
+}

@@ -1,0 +1,85 @@
+[package]
+name = "surf"
+version = "0.1.0"
+edition = "2021"
+description = "Surf alpha, copia nativa en Rust"
+
+[[bin]]
+name = "surf-rs"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "clipboard"] }
+egui = "0.38"
+# Emojis en color: epaint pinta los glifos COLR/CBDT/sbix (Segoe UI Emoji) solo con esta característica.
+epaint = { version = "0.38", default-features = false, features = ["color_fonts"] }
+wry = "0.58"
+webview2-com = "0.39"
+raw-window-handle = "0.6"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "ico", "gif", "bmp"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+resvg = { version = "0.51", default-features = false }
+moxcms = "0.8"
+# Extensiones: descomprimir el ZIP de los CRX (ya estaban en el árbol de dependencias vía png/image).
+miniz_oxide = "0.8"
+crc32fast = "1"
+# Datos de Surf (recursos, notas, contextos, JSON de escritorios). En app/ del proyecto: path = "../store".
+surf-store = { path = "../store" }
+# IA (limpieza de nombres de archivo al guardar en Mis cosas; extracción de páginas). En app/ del proyecto: path = "../ai".
+surf-ai = { path = "../ai" }
+# Importación del perfil de Surf: cookies de Chromium (AES-256-GCM + SHA-256 del dominio), base64 de la clave,
+# Snappy de las tablas de LevelDB (IndexedDB y localStorage).
+aes-gcm = "0.10"
+sha2 = "0.10"
+base64 = "0.22"
+snap = "1"
+# Respuestas de la IA (Markdown → HTML de la nota). Ligera, sin dependencias nativas.
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+# Fontanería (plumb/): orígenes y esquemas de URL (ya estaba en el árbol vía wry; misma versión).
+url = "2"
+
+# Icono y versión del `.exe` (recurso de Windows, ver `build.rs`). Solo en la compilación; usa el rc.exe del SDK.
+[build-dependencies]
+winresource = { version = "0.1.34", default-features = false }
+
+[dependencies.windows]
+version = "0.62"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_UI_Shell",
+    "Win32_UI_Controls",
+    "Win32_System_LibraryLoader",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Com_Urlmon",
+    "Win32_Security_Cryptography",
+    "Win32_System_Console",
+    "Win32_System_Threading",
+    "Win32_System_SystemInformation",
+    "Win32_Storage_FileSystem",
+    # plumb/: instancia única (tubería con nombre) y «Guardar como…» (diálogo común).
+    "Win32_System_Pipes",
+    "Win32_System_IO",
+    "Win32_UI_Controls_Dialogs",
+    # notes/: tipos de archivo del diálogo «Exportar a…» (COMDLG_FILTERSPEC).
+    "Win32_UI_Shell_Common",
+    # Idioma del motor web al precrear su entorno (`life::startup::prewarm`), igual que wry.
+    "Win32_Globalization",
+]
+
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 2
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true

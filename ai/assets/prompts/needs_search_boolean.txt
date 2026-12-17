@@ -1,0 +1,1 @@
+Evaluate if this query needs a search for specific information. Return only 'true' for specific questions (like 'what did X say about Y'), or 'false' for general analysis (like 'summarize this', 'what are the key points').

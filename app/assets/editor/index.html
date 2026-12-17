@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es" data-preset="default" data-theme="default-light">
+<head>
+  <meta charset="utf-8">
+  <!-- Solo corre el código del propio editor: lo que traiga una nota (pegado de una web, escrito por la IA) no ejecuta nada ni habla con nadie. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src * data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nota</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<!-- La cadena de contenedores reproduce la de Surf (mismas clases) para que su CSS original se aplique igual. -->
+<body class="custom">
+  <div id="app-contents" class="app-contents antialiased">
+    <div class="sidebar-right">
+      <div id="sidebar-right" class="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 h-full flex flex-col relative no-drag">
+        <div class="text-resource-wrapper text-gray-900 dark:text-gray-100 svelte-uvrqaf">
+          <div class="content svelte-uvrqaf">
+            <!-- Marcador del campo de chat (lo pinta la parte nativa): solo activa el CSS :has(.note-chat-input.floaty.firstLine) -->
+            <div class="note-chat-input floaty" hidden></div>
+            <div class="notes-editor-wrapper svelte-uvrqaf">
+              <div class="editor-container svelte-uvrqaf">
+                <div class="editor">
+                  <div class="editor-wrapper select-text prose prose-lg prose-neutral dark:prose-invert prose-inline-code:bg-sky-200/80 prose-ul:list-disc prose-ol:list-decimal svelte-1b2mnud cursor-text">
+                    <div id="surf-editor-mount"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="editor.js"></script>
+</body>
+</html>

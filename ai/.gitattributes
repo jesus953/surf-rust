@@ -1,0 +1,2 @@
+assets/prompts/*.txt -text
+assets/extract/*.js -text

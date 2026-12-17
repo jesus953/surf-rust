@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Editor de notas de Surf · banco de pruebas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink: #16181d; --muted: #5d6470; --line: rgba(0, 0, 0, .12); --card: rgba(255, 255, 255, .82); --accent: #1f4fd8; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 13px/1.45 system-ui, "Segoe UI", sans-serif; color: var(--ink);
+    /* «fondo de escritorio» para comprobar la transparencia de los temas de cristal */
+    background:
+      radial-gradient(900px 600px at 78% 18%, #ffd27a 0%, transparent 60%),
+      radial-gradient(800px 700px at 92% 82%, #ff6f91 0%, transparent 55%),
+      radial-gradient(900px 800px at 55% 60%, #5aa9ff 0%, transparent 60%),
+      linear-gradient(135deg, #1b2a52, #2f6f73);
+    background-attachment: fixed;
+    display: flex; gap: 16px; padding: 16px; overflow: hidden;
+  }
+  body[data-dark="1"] { --ink: #eceef2; --muted: #a3aab6; --line: rgba(255, 255, 255, .16); --card: rgba(24, 26, 32, .82); --accent: #8fb0ff; }
+  .controls { scrollbar-width: thin; scrollbar-color: rgba(127, 127, 127, .55) transparent; flex: 1 1 0; min-width: 320px; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+  section { background: var(--card); backdrop-filter: blur(18px); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  h1 { font-size: 15px; margin: 0 0 2px; }
+  h2 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  p.hint { margin: 0; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .row + .row { margin-top: 8px; }
+  button, input[type="text"], select {
+    font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; min-height: 28px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  body[data-dark="1"] button[aria-pressed="true"] { color: #0c1020; }
+  input[type="text"] { flex: 1 1 160px; min-width: 0; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  #status { font-variant-numeric: tabular-nums; color: var(--muted); }
+  #status b { color: var(--ink); font-weight: 600; }
+  textarea, #log {
+    width: 100%; font: 11.5px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; color: inherit;
+    background: rgba(127, 127, 127, .1); border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+  }
+  textarea { height: 120px; resize: vertical; }
+  #log { height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  #log .t { color: var(--accent); font-weight: 600; }
+  /* el panel derecho de notas de Surf: 577 px de ancho */
+  .panel-wrap { flex: 0 0 577px; display: flex; flex-direction: column; min-height: 0; }
+  .panel-label { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); font-size: 11px; margin: 0 0 6px 2px; }
+  .panel { flex: 1 1 auto; min-height: 0; border-radius: 12px; overflow: hidden; position: relative; }
+  /* Lo que en la aplicación pinta la parte nativa detrás del WebView en los temas de cristal */
+  .panel[data-preset="glass"] { background: rgba(255, 255, 255, .55); backdrop-filter: blur(28px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); }
+  .panel[data-preset="glass"][data-dark="1"] { background: rgba(18, 20, 26, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+  .panel[data-preset="glass1"] { background: rgba(255, 255, 255, .3); backdrop-filter: blur(12px) saturate(1.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+  .panel[data-preset="glass1"][data-dark="1"] { background: rgba(10, 12, 16, .38); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  iframe { display: block; width: 577px; height: 100%; border: 0; background: transparent; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <section>
+    <h1>Editor de notas de Surf · banco de pruebas</h1>
+    <p class="hint">Carga <code>app/assets/editor/index.html</code> en un marco de 577 px, como el panel de notas. Ejecuta antes <code>npm run build</code>.</p>
+    <div class="row" id="status" role="status">Cargando el editor…</div>
+  </section>
+
+  <section>
+    <h2>Tema</h2>
+    <div class="row" id="themes"></div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="editable" checked> Editable</label>
+      <label class="check"><input type="checkbox" id="ai"> Preguntar a la IA (Intro en la primera línea)</label>
+      <label class="check"><input type="checkbox" id="english"> Textos en inglés</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Nota de ejemplo</h2>
+    <div class="row" id="samples"></div>
+    <div class="row">
+      <button id="roundtrip" title="Carga cada ejemplo, lo vuelve a leer y compara byte a byte">Comprobar ida y vuelta de todos</button>
+      <button id="top">Ir arriba</button>
+      <button id="focus">Enfocar</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Insertar</h2>
+    <div class="row">
+      <input type="text" id="text" value="Texto insertado" aria-label="Texto a insertar">
+      <button id="insText">insertText</button>
+    </div>
+    <div class="row">
+      <input type="text" id="html" value="&lt;h2&gt;Sección&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;&lt;p&gt;punto&lt;/p&gt;&lt;/li&gt;&lt;/ul&gt;" aria-label="HTML a insertar">
+      <button id="insHtml">insertHTML</button>
+    </div>
+    <div class="row">
+      <input type="text" id="base" value="https://surf.resource/" aria-label="Prefijo de recursos">
+      <button id="setBase">setResourceBase</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>HTML que se guardaría</h2>
+    <div class="row"><button id="get">getContent()</button><button id="set">setContent(del cuadro)</button><span id="size" class="hint"></span></div>
+    <div class="row"><textarea id="out" spellcheck="false" aria-label="HTML de la nota"></textarea></div>
+  </section>
+
+  <section>
+    <h2>Eventos recibidos del editor</h2>
+    <div class="row"><button id="clear">Vaciar</button><label class="check"><input type="checkbox" id="quiet" checked> Ocultar «chat-anchor» y «height»</label></div>
+    <div class="row"><div id="log" aria-live="off"></div></div>
+  </section>
+</div>
+
+<div class="panel-wrap">
+  <p class="panel-label">Panel de notas · 577 px</p>
+  <div class="panel" id="panel" data-preset="default">
+    <iframe id="frame" title="Editor de notas" src="../../app/assets/editor/index.html?bridge=frame"></iframe>
+  </div>
+</div>
+
+<script src="harness-samples.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const frame = $('frame');
+  const pending = new Map();
+  let seq = 0;
+  let noteId = 'ejemplo';
+
+  /** Llama a window.surfEditor.<name>(...args) dentro del marco (puente ?bridge=frame) y devuelve su resultado. */
+  function call(name, ...args) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject });
+      frame.contentWindow.postMessage(JSON.stringify({ call: name, args, id }), '*');
+      setTimeout(() => pending.has(id) && (pending.delete(id), reject(new Error('sin respuesta: ' + name))), 4000);
+    });
+  }
+
+  const counts = {};
+  function log(msg) {
+    counts[msg.type] = (counts[msg.type] || 0) + 1;
+    if ($('quiet').checked && (msg.type === 'chat-anchor' || msg.type === 'height')) return;
+    const { type, ...rest } = msg;
+    if (typeof rest.html === 'string' && rest.html.length > 160) rest.html = rest.html.slice(0, 160) + `… (${msg.html.length} caracteres)`;
+    const line = document.createElement('div');
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = type;
+    line.append(new Date().toLocaleTimeString('es-ES') + '  ', t, '  ' + (Object.keys(rest).length ? JSON.stringify(rest) : ''));
+    const box = $('log');
+    box.append(line);
+    while (box.childElementCount > 300) box.firstElementChild.remove();
+    box.scrollTop = box.scrollHeight;
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow) return;
+    let msg;
+    try { msg = JSON.parse(e.data); } catch { return; }
+    if (msg.type === 'result') {
+      const p = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (p) msg.error ? p.reject(new Error(msg.error)) : p.resolve(msg.value);
+      return;
+    }
+    log(msg);
+    if (msg.type === 'ready') onReady(msg);
+    if (msg.type === 'open-link') status(`El editor pide abrir <b>${escapeHtml(msg.url)}</b> (${msg.action})`);
+  });
+
+  const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const status = (html) => { $('status').innerHTML = html; };
+
+  // ---- temas ----
+  const THEMES = [
+    ['default-light', 'Claro'], ['default-dark', 'Oscuro'],
+    ['glass', 'Cristal 2'], ['glass-dark', 'Cristal 2 oscuro'],
+    ['glass1', 'Cristal 1'], ['glass1-dark', 'Cristal 1 oscuro'],
+    ['oled', 'OLED'], ['nothing', 'Nothing'], ['contrast', 'Contraste'],
+  ];
+  // Colores que Surf saca del fondo de escritorio; aquí, fijos (los del Surf de referencia en claro y en oscuro).
+  const VARS = {
+    light: { '--base-color-hue': '222.6', '--base-color-saturation': '54.4', '--base-color': 'hsl(222.6, 54.4%, 88.8%)', '--contrast-color': 'hsl(222.6, 92%, 15.17%)' },
+    dark: { '--base-color-hue': '79.1', '--base-color-saturation': '34.4', '--base-color': 'hsl(79.1, 34.4%, 12.5%)', '--contrast-color': 'hsl(79.1, 92%, 85%)' },
+  };
+  async function setTheme(name) {
+    const applied = await call('setTheme', name);
+    const dark = /-dark$/.test(applied);
+    await call('setCssVars', dark ? VARS.dark : VARS.light);
+    const preset = applied.replace(/-(light|dark)$/, '');
+    $('panel').dataset.preset = preset;
+    $('panel').dataset.dark = dark ? '1' : '0';
+    // Un <iframe> solo es transparente si su esquema de color coincide con el del documento que contiene
+    // (en oscuro el editor declara color-scheme: dark). En WebView2 no hace falta: basta el fondo transparente.
+    frame.style.colorScheme = dark ? 'dark' : 'light';
+    document.body.dataset.dark = dark ? '1' : '0';
+    for (const b of $('themes').children) b.setAttribute('aria-pressed', String(b.dataset.theme === name));
+    try { localStorage.setItem('surf-harness-theme', name); } catch { /* file:// sin almacenamiento */ }
+  }
+  for (const [name, label] of THEMES) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.dataset.theme = name;
+    b.title = `setTheme('${name}')`;
+    b.addEventListener('click', () => setTheme(name));
+    $('themes').append(b);
+  }
+
+  // ---- notas de ejemplo ----
+  const SAMPLES = {
+    'Nota vacía': '',
+    ...(window.SURF_SAMPLES || {}),
+    'Nota larga': Array.from({ length: 60 }, (_, i) => (i % 12 === 0 ? `<h2>Sección ${i / 12 + 1}</h2>` : `<p>Párrafo ${i + 1} de una nota larga para probar el desplazamiento dentro del panel.</p>`)).join(''),
+  };
+  async function loadSample(name) {
+    noteId = name;
+    await call('setContent', SAMPLES[name], { noteId });
+    for (const b of $('samples').children) b.setAttribute('aria-pressed', String(b.textContent === name));
+    status(`Cargada <b>${escapeHtml(name)}</b> (${SAMPLES[name].length} caracteres). Cargar no emite «change».`);
+  }
+  for (const name of Object.keys(SAMPLES)) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.addEventListener('click', () => loadSample(name));
+    $('samples').append(b);
+  }
+  if (!window.SURF_SAMPLES) status('Falta <code>test/harness-samples.js</code>: ejecuta <code>npm run build</code>.');
+
+  $('roundtrip').addEventListener('click', async () => {
+    const out = [];
+    for (const [name, html] of Object.entries(SAMPLES)) {
+      await call('setContent', html, { noteId: 'ida-y-vuelta' });
+      const back = await call('getContent');
+      const same = back === html || (html === '' && back === '<p></p>');
+      out.push(`${same ? 'idéntico' : '<b>DIFERENTE</b>'} · ${escapeHtml(name)}`);
+    }
+    status(out.join('<br>'));
+    for (const b of $('samples').children) b.setAttribute('aria-pressed', 'false');
+  });
+
+  // ---- resto de la API ----
+  $('editable').addEventListener('change', (e) => call('setEditable', e.target.checked));
+  $('ai').addEventListener('change', (e) => call('setOptions', { ai: e.target.checked }));
+  $('english').addEventListener('change', (e) => call('setLocale', e.target.checked ? 'en' : 'es'));
+  $('top').addEventListener('click', () => call('scrollToTop'));
+  $('focus').addEventListener('click', () => { frame.focus(); call('focus', 'end'); });
+  $('insText').addEventListener('click', () => call('insertText', $('text').value));
+  $('insHtml').addEventListener('click', () => call('insertHTML', $('html').value));
+  $('setBase').addEventListener('click', () => call('setResourceBase', $('base').value));
+  $('get').addEventListener('click', async () => {
+    const html = await call('getContent');
+    $('out').value = html;
+    $('size').textContent = `${html.length} caracteres`;
+  });
+  $('set').addEventListener('click', () => call('setContent', $('out').value, { noteId: 'cuadro' }));
+  $('clear').addEventListener('click', () => { $('log').textContent = ''; });
+
+  let ready = false;
+  async function onReady(msg) {
+    if (ready) return;
+    ready = true;
+    status(`Editor listo (versión ${escapeHtml(msg.version)}).`);
+    let theme = new URLSearchParams(location.search).get('theme');
+    try { theme = theme || localStorage.getItem('surf-harness-theme'); } catch { /* nada */ }
+    await setTheme(THEMES.some(([n]) => n === theme) ? theme : 'default-light');
+    const sample = new URLSearchParams(location.search).get('sample');
+    await loadSample(SAMPLES[sample] != null ? sample : Object.keys(SAMPLES)[1] || 'Nota vacía');
+  }
+  // Si el marco terminó de cargar antes de que este script escuchara, «ready» se perdió: se pregunta la versión.
+  frame.addEventListener('load', () => setTimeout(() => !ready && call('isEmpty').then(() => onReady({ version: '?' })).catch(() => status('El editor no responde. ¿Falta <code>npm run build</code>?')), 300));
+  setTimeout(() => !ready && call('isEmpty').then(() => onReady({ version: '?' })).catch(() => {}), 800);
+})();
+</script>
+</body>
+</html>
