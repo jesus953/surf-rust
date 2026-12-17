@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surf Rust y Surf Alpha · versiones de la comunidad</title>
+<meta name="description" content="Dos versiones no oficiales y gratuitas del navegador Surf alpha para Windows: Surf Rust, una reescritura nativa y ligera, y la alpha 0.5.18 original con parches de la comunidad.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#11469c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#071430" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Surf Rust y Surf Alpha · versiones de la comunidad">
+<meta property="og:description" content="Dos versiones no oficiales del navegador Surf alpha para Windows, sin telemetría y con tu propia clave de IA.">
+<meta property="og:image" content="https://jesus953.github.io/surf-rust/img/og.jpg">
+<meta property="og:url" content="https://jesus953.github.io/surf-rust/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="css/estilo.css">
+<script src="js/idioma.js"></script>
+<script src="js/web.js" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-descarga" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-rayo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></symbol>
+    <symbol id="i-escritorio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></symbol>
+    <symbol id="i-nota" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="m8 13 2 2 4-4"/><path d="M8 18h8"/></symbol>
+    <symbol id="i-cajon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2.5-8h13L21 13"/><path d="M3 13v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6h-5.5a3.5 3.5 0 0 1-7 0z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/><path d="M12 8.2l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"/></symbol>
+    <symbol id="i-vision" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="10" cy="11" r="1"/><circle cx="14" cy="11" r="1"/><path d="M9.5 14.5c1.4 1.2 3.6 1.2 5 0"/></symbol>
+    <symbol id="i-capas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-pieza" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5a2 2 0 1 1 4 0V6h4a1 1 0 0 1 1 1v4h-1.5a2 2 0 1 0 0 4H18v4a1 1 0 0 1-1 1h-4v-1.5a2 2 0 1 0-4 0V20H5a1 1 0 0 1-1-1v-4h1.5a2 2 0 1 0 0-4H4V7a1 1 0 0 1 1-1h4z"/></symbol>
+    <symbol id="i-importar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M12 3v11"/><path d="m8 10 4 4 4-4"/><path d="M15 3h3a2 2 0 0 1 2 2v3"/></symbol>
+    <symbol id="i-cristal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M7 15l4-6"/><path d="M11 16l5-8"/></symbol>
+    <symbol id="i-escudo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-pluma" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-8 0-13 5-14 14"/><path d="M20 4c0 8-5 12-11 12"/><path d="M4 20l2-2"/><path d="M10 12h5"/></symbol>
+    <symbol id="i-llave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m17 6 3 3"/><path d="m14 9 2 2"/></symbol>
+    <symbol id="i-ordenador" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></symbol>
+    <symbol id="i-memoria" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><path d="M10 10h4v4h-4z"/></symbol>
+    <symbol id="i-barra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/><path d="m10 13 2 2 2-2"/></symbol>
+    <symbol id="i-codigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13.5 5-3 14"/></symbol>
+    <symbol id="i-idioma" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-aviso" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.5-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .6 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></symbol>
+    <symbol id="i-fallo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 16.5h.01"/></symbol>
+    <symbol id="i-ola" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M7 10c0-3 2.5-6 6-6 2 0 3.5 1 4 2-2 0-3.5 1.5-3.5 4"/></symbol>
+    <symbol id="i-ampliar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></symbol>
+    <symbol id="i-cerrar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L8.5 4.6A1 1 0 0 0 7 5.5z"/></symbol>
+    <symbol id="i-huella" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3a6 6 0 0 1-1 3.5"/><path d="M8 13a4 4 0 0 1 8 0v1"/><path d="M5 12a7 7 0 0 1 14 0v2a10 10 0 0 1-.5 3"/><path d="M15.5 17.5c-.3 1.2-.8 2.3-1.5 3.3"/><path d="M8.6 19.5A9 9 0 0 0 9 15v-2"/></symbol>
+  </defs>
+</svg>
+
+<a class="salta" href="#contenido"><span lang="es">Saltar al contenido</span><span lang="en">Skip to content</span></a>
+
+<header class="barra">
+  <div class="envoltura">
+    <a class="marca" href="#arriba">
+      <img src="img/girasol-128.png" width="30" height="30" alt="">
+      <span>Surf <span lang="es">comunidad</span><span lang="en">community</span></span>
+    </a>
+    <nav data-aria-es="Secciones" data-aria-en="Sections" aria-label="Secciones">
+      <ul>
+        <li><a href="#versiones"><span lang="es">Versiones</span><span lang="en">Versions</span></a></li>
+        <li><a href="#caracteristicas"><span lang="es">Características</span><span lang="en">Features</span></a></li>
+        <li><a href="#capturas"><span lang="es">Capturas</span><span lang="en">Screenshots</span></a></li>
+        <li><a href="#instalar"><span lang="es">Instalar</span><span lang="en">Install</span></a></li>
+        <li><a href="#privacidad"><span lang="es">Privacidad</span><span lang="en">Privacy</span></a></li>
+        <li><a href="#preguntas"><span lang="es">Preguntas</span><span lang="en">FAQ</span></a></li>
+      </ul>
+    </nav>
+    <button class="idioma" type="button" id="cambia-idioma" data-aria-es="Switch to English" data-aria-en="Cambiar a español" aria-label="Switch to English">
+      <svg aria-hidden="true"><use href="#i-idioma"/></svg>
+      <span lang="es">EN</span><span lang="en">ES</span>
+    </button>
+  </div>
+</header>
+
+<main id="contenido">
+
+<div class="cielo" id="arriba">
+  <span class="nube n1" aria-hidden="true"></span>
+  <span class="nube n2" aria-hidden="true"></span>
+  <span class="nube n3" aria-hidden="true"></span>
+  <div class="envoltura cabecera">
+    <div>
+      <p class="etiqueta"><span class="punto" aria-hidden="true"></span>
+        <span lang="es">No oficial · hecho por la comunidad</span><span lang="en">Unofficial · made by the community</span></p>
+      <h1>
+        <span lang="es">Surf sigue <em>floreciendo</em></span>
+        <span lang="en">Surf keeps <em>blooming</em></span>
+      </h1>
+      <p class="entradilla">
+        <span lang="es">Dos versiones gratuitas del navegador Surf alpha para Windows: <strong>Surf Rust</strong>, una reescritura nativa que abre al instante, y la <strong>alpha 0.5.18 original con parches</strong> para que siga funcionando sin los servidores de Deta.</span>
+        <span lang="en">Two free versions of the Surf alpha browser for Windows: <strong>Surf Rust</strong>, a native rewrite that opens instantly, and the <strong>original 0.5.18 alpha with patches</strong> so it keeps working without Deta's servers.</span>
+      </p>
+      <div class="botones">
+        <a class="boton primario" href="https://github.com/jesus953/surf-rust/releases/latest">
+          <svg aria-hidden="true"><use href="#i-descarga"/></svg>
+          <span><span lang="es">Descargar Surf Rust</span><span lang="en">Download Surf Rust</span>
+            <small><span lang="es">Windows 10/11 · unos 10 MB</span><span lang="en">Windows 10/11 · about 10 MB</span></small></span>
+        </a>
+        <a class="boton secundario" href="https://github.com/jesus953/surf-alpha-community-patch/releases/latest">
+          <svg aria-hidden="true"><use href="#i-descarga"/></svg>
+          <span><span lang="es">Descargar Surf Alpha · parche</span><span lang="en">Download Surf Alpha · patch</span>
+            <small><span lang="es">Windows 10/11 · unos 250 MB</span><span lang="en">Windows 10/11 · about 250 MB</span></small></span>
+        </a>
+      </div>
+      <ul class="notas-cabecera">
+        <li><svg aria-hidden="true"><use href="#i-escudo"/></svg><span lang="es">Sin telemetría</span><span lang="en">No telemetry</span></li>
+        <li><svg aria-hidden="true"><use href="#i-llave"/></svg><span lang="es">IA con tu propia clave</span><span lang="en">AI with your own key</span></li>
+        <li><svg aria-hidden="true"><use href="#i-idioma"/></svg><span lang="es">Español e inglés</span><span lang="en">Spanish and English</span></li>
+      </ul>
+    </div>
+    <div class="girasol-heroe" aria-hidden="true">
+      <div class="halo"></div>
+      <img src="img/girasol-capa.webp" width="720" height="720" alt="">
+    </div>
+  </div>
+  <div class="frente" aria-hidden="true"><img src="img/nubes-frente.webp" width="1600" height="232" alt=""></div>
+</div>
+
+<!-- ───────── Versiones ───────── -->
+<section id="versiones" aria-labelledby="t-versiones" style="padding-top:0">
+  <div class="envoltura">
+    <h2 class="sr" id="t-versiones"><span lang="es">Las dos versiones</span><span lang="en">The two versions</span></h2>
+    <div class="versiones">
+      <article class="version cristal aparece">
+        <header>
+          <span class="icono-version"><img src="img/girasol-128.png" width="54" height="54" alt=""></span>
+          <div>
+            <h3>Surf Rust</h3>
+            <p class="sub"><span lang="es">Reescritura nativa en Rust · alpha</span><span lang="en">Native rewrite in Rust · alpha</span></p>
+          </div>
+        </header>
+        <p>
+          <span lang="es">La interfaz de Surf rehecha desde cero en Rust (egui + WebView2). Mismo escritorio, notas y Mis cosas, pero ligera como una pluma.</span>
+          <span lang="en">Surf's interface rebuilt from scratch in Rust (egui + WebView2). Same desktop, notes and Stuff, but light as a feather.</span>
+        </p>
+        <ul class="puntos">
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><span lang="es">Abre en menos de un segundo y casi no usa CPU en reposo.</span><span lang="en">Opens in under a second and barely uses CPU when idle.</span></span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><span lang="es">Importa tu perfil de Surf <strong>sin tocarlo</strong>: hace una copia.</span><span lang="en">Imports your Surf profile <strong>without touching it</strong>: it makes a copy.</span></span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><span lang="es">Se instala solo para tu usuario, sin permisos de administrador.</span><span lang="en">Installs for your user only, no admin rights needed.</span></span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><span lang="es">Código abierto (Apache-2.0).</span><span lang="en">Open source (Apache-2.0).</span></span></li>
+        </ul>
+        <div class="pie-version">
+          <a class="boton lleno" href="https://github.com/jesus953/surf-rust/releases/latest"><svg aria-hidden="true"><use href="#i-descarga"/></svg><span lang="es">Descargar</span><span lang="en">Download</span></a>
+          <a class="enlace-suave" href="https://github.com/jesus953/surf-rust"><span lang="es">Ver el código</span><span lang="en">View the code</span></a>
+        </div>
+      </article>
+
+      <article class="version cristal aparece">
+        <header>
+          <span class="icono-version alfa" aria-hidden="true"><svg><use href="#i-ola"/></svg></span>
+          <div>
+            <h3><span lang="es">Surf Alpha · parche de la comunidad</span><span lang="en">Surf Alpha · community patch</span></h3>
+            <p class="sub"><span lang="es">La alpha 0.5.18 original, parcheada</span><span lang="en">The original 0.5.18 alpha, patched</span></p>
+          </div>
+        </header>
+        <p>
+          <span lang="es">El Surf de siempre (Electron), con arreglos para que funcione hoy: más rápido, con menos memoria y sin depender de servidores que ya no existen.</span>
+          <span lang="en">The Surf you know (Electron), with fixes so it works today: faster, lighter on memory and no longer depending on servers that are gone.</span>
+        </p>
+        <ul class="puntos">
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><span lang="es">Arranca unas dos veces más rápido y gasta mucha menos memoria.</span><span lang="en">Starts about twice as fast and uses far less memory.</span></span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><span lang="es">IA con modelos actuales de OpenAI y Anthropic, con tu clave.</span><span lang="en">AI with current OpenAI and Anthropic models, using your key.</span></span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><span lang="es">Se instala encima de la alpha y conserva tus datos.</span><span lang="en">Installs over the alpha and keeps your data.</span></span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span><span lang="es">Para quien quiere el Surf original, tal cual, pero vivo.</span><span lang="en">For anyone who wants the original Surf, as it was, but alive.</span></span></li>
+        </ul>
+        <div class="pie-version">
+          <a class="boton borde" href="https://github.com/jesus953/surf-alpha-community-patch/releases/latest"><svg aria-hidden="true"><use href="#i-descarga"/></svg><span lang="es">Descargar</span><span lang="en">Download</span></a>
+          <a class="enlace-suave" href="https://github.com/jesus953/surf-alpha-community-patch"><span lang="es">Ver los parches</span><span lang="en">View the patches</span></a>
+        </div>
+      </article>
+    </div>
+
+    <div class="tabla-envoltura cristal aparece">
+      <table class="compara">
+        <caption><span lang="es">Cuál elegir, de un vistazo</span><span lang="en">Which one to choose, at a glance</span></caption>
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">Surf Rust</th>
+            <th scope="col"><span lang="es">Surf Alpha · parche</span><span lang="en">Surf Alpha · patch</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><span lang="es">Qué es</span><span lang="en">What it is</span></th>
+            <td><span lang="es">Reescritura nativa (Rust, egui, WebView2)</span><span lang="en">Native rewrite (Rust, egui, WebView2)</span></td>
+            <td><span lang="es">La alpha 0.5.18 de Deta (Electron) con parches</span><span lang="en">Deta's 0.5.18 alpha (Electron) with patches</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><span lang="es">Arranque</span><span lang="en">Startup</span></th>
+            <td><span lang="es">Menos de 1 segundo</span><span lang="en">Under 1 second</span></td>
+            <td><span lang="es">Unos 2 s (la original tardaba unos 5 s)</span><span lang="en">About 2 s (the original took about 5 s)</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><span lang="es">Instalador</span><span lang="en">Installer</span></th>
+            <td><span lang="es">Unos 10 MB · solo tu usuario, sin administrador</span><span lang="en">About 10 MB · your user only, no admin</span></td>
+            <td><span lang="es">Unos 250 MB · en Archivos de programa (pide administrador)</span><span lang="en">About 250 MB · in Program Files (asks for admin)</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><span lang="es">Tus datos de Surf</span><span lang="en">Your Surf data</span></th>
+            <td><span lang="es">Los copia a su propio perfil; el de Surf no se toca</span><span lang="en">Copies them to its own profile; Surf's is left untouched</span></td>
+            <td><span lang="es">Usa el mismo perfil de la alpha</span><span lang="en">Uses the alpha's own profile</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><span lang="es">IA (tu clave)</span><span lang="en">AI (your key)</span></th>
+            <td>OpenAI, Anthropic, Google <span lang="es">o compatible con OpenAI</span><span lang="en">or OpenAI-compatible</span></td>
+            <td>OpenAI, Anthropic</td>
+          </tr>
+          <tr>
+            <th scope="row"><span lang="es">Código</span><span lang="en">Code</span></th>
+            <td><span lang="es">Abierto, Apache-2.0</span><span lang="en">Open, Apache-2.0</span></td>
+            <td><span lang="es">Parches publicados; la alpha es software cerrado de Deta</span><span lang="en">Patches published; the alpha is Deta's closed-source software</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><span lang="es">Sistema</span><span lang="en">System</span></th>
+            <td>Windows 10 / 11 (64 bits)</td>
+            <td>Windows 10 / 11 (64 bits)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Características ───────── -->
+<section id="caracteristicas" class="fondo-suave" aria-labelledby="t-caracteristicas">
+  <div class="envoltura">
+    <div class="titulo-seccion aparece">
+      <span class="antetitulo"><span lang="es">Características</span><span lang="en">Features</span></span>
+      <h2 id="t-caracteristicas"><span lang="es">Todo lo bueno de Surf, más ligero</span><span lang="en">Everything good about Surf, lighter</span></h2>
+      <p><span lang="es">Un navegador tranquilo para pensar: tus páginas, notas e ideas en el mismo sitio.</span><span lang="en">A calm browser to think in: your pages, notes and ideas in one place.</span></p>
+    </div>
+
+    <h3 class="subtitulo aparece"><img src="img/girasol-128.png" width="36" height="36" alt=""> Surf Rust</h3>
+    <div class="rejilla">
+      <article class="caracteristica cristal aparece">
+        <div class="ico sol" aria-hidden="true"><svg><use href="#i-rayo"/></svg></div>
+        <h3><span lang="es">Abre al instante</span><span lang="en">Opens instantly</span></h3>
+        <p><span lang="es">Menos de un segundo hasta la ventana y casi cero CPU cuando no haces nada.</span><span lang="en">Under a second to the window and almost zero CPU while you're idle.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-escritorio"/></svg></div>
+        <h3><span lang="es">Escritorio con tarjetas</span><span lang="en">Desktop with cards</span></h3>
+        <p><span lang="es">Imágenes, enlaces y notas sobre tu fondo, ordenados a tu manera.</span><span lang="en">Images, links and notes on your wallpaper, arranged your way.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-nota"/></svg></div>
+        <h3><span lang="es">Bloc de notas</span><span lang="en">Notes</span></h3>
+        <p><span lang="es">Al lado de la página con <kbd>Ctrl</kbd>+<kbd>E</kbd>: listas de tareas, títulos, citas y más.</span><span lang="en">Next to the page with <kbd>Ctrl</kbd>+<kbd>E</kbd>: to-do lists, headings, quotes and more.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-cajon"/></svg></div>
+        <h3><span lang="es">Mis cosas</span><span lang="en">Stuff</span></h3>
+        <p><span lang="es">Todo lo que guardas, en un solo lugar y con buscador. Pásale el ratón a la pila para verla en abanico.</span><span lang="en">Everything you save, in one place, searchable. Hover the stack to fan it out.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-chat"/></svg></div>
+        <h3><span lang="es">Chat de IA con tu clave</span><span lang="en">AI chat with your key</span></h3>
+        <p><span lang="es">Pregunta sobre la página, tus notas o tus cosas. OpenAI, Anthropic, Google o un servidor compatible.</span><span lang="en">Ask about the page, your notes or your stuff. OpenAI, Anthropic, Google or a compatible server.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico sol" aria-hidden="true"><svg><use href="#i-vision"/></svg></div>
+        <h3><span lang="es">Visión</span><span lang="en">Vision</span></h3>
+        <p><span lang="es">Elige un área de la pantalla con <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>1</kbd> y pregúntale a la IA por ella.</span><span lang="en">Pick an area of the screen with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> and ask the AI about it.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-capas"/></svg></div>
+        <h3><span lang="es">Contextos</span><span lang="en">Contexts</span></h3>
+        <p><span lang="es">Separa proyectos, cada uno con sus pestañas, su escritorio y su fondo.</span><span lang="en">Keep projects apart, each with its own tabs, desktop and wallpaper.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-pieza"/></svg></div>
+        <h3><span lang="es">Extensiones</span><span lang="en">Extensions</span></h3>
+        <p><span lang="es">Instala extensiones de la Chrome Web Store: gestores de contraseñas, bloqueadores…</span><span lang="en">Install extensions from the Chrome Web Store: password managers, blockers…</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-importar"/></svg></div>
+        <h3><span lang="es">Trae tu Surf</span><span lang="en">Bring your Surf</span></h3>
+        <p><span lang="es">Copia pestañas, escritorios, notas, Mis cosas y ajustes de tu perfil de Surf. El original solo se lee.</span><span lang="en">Copies tabs, desktops, notes, Stuff and settings from your Surf profile. The original is only read.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-cristal"/></svg></div>
+        <h3><span lang="es">Temas de cristal</span><span lang="en">Glass themes</span></h3>
+        <p><span lang="es">Cristal claro u oscuro con tu fondo detrás, OLED, alto contraste o tu propio CSS.</span><span lang="en">Light or dark glass with your wallpaper behind, OLED, high contrast or your own CSS.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-escudo"/></svg></div>
+        <h3><span lang="es">Sin telemetría</span><span lang="en">No telemetry</span></h3>
+        <p><span lang="es">No envía estadísticas ni datos de uso a nadie. El proyecto no tiene servidores.</span><span lang="en">Sends no statistics or usage data anywhere. The project has no servers.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-idioma"/></svg></div>
+        <h3><span lang="es">Español e inglés</span><span lang="en">Spanish and English</span></h3>
+        <p><span lang="es">Toda la interfaz en los dos idiomas; cámbialo cuando quieras en Ajustes.</span><span lang="en">The whole interface in both languages; switch any time in Settings.</span></p>
+      </article>
+    </div>
+
+    <h3 class="subtitulo aparece"><span class="icono-version" aria-hidden="true"><svg><use href="#i-ola"/></svg></span> <span lang="es">Surf Alpha · parche de la comunidad</span><span lang="en">Surf Alpha · community patch</span></h3>
+    <div class="rejilla">
+      <article class="caracteristica cristal aparece">
+        <div class="ico sol" aria-hidden="true"><svg><use href="#i-rayo"/></svg></div>
+        <h3><span lang="es">Arranque mucho más rápido</span><span lang="en">Much faster startup</span></h3>
+        <p><span lang="es">Ya no espera a un servidor de Deta que no responde: la ventana sale en ~1,8 s en vez de ~5 s.</span><span lang="en">No more waiting for a dead Deta server: the window shows in ~1.8 s instead of ~5 s.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-memoria"/></svg></div>
+        <h3><span lang="es">Mucha menos memoria</span><span lang="en">Far less memory</span></h3>
+        <p><span lang="es">El motor trabaja por tandas pequeñas y con baja prioridad, y descarga las pestañas que no usas.</span><span lang="en">The engine works in small batches at low priority, and unloads tabs you aren't using.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-pieza"/></svg></div>
+        <h3><span lang="es">Extensiones que recuerdan</span><span lang="en">Extensions that remember</span></h3>
+        <p><span lang="es">Los permisos se conservan al reiniciar (por ejemplo, Proton Pass) y las ventanas emergentes abren bien.</span><span lang="en">Permissions survive restarts (Proton Pass, for example) and pop-ups open properly.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-chat"/></svg></div>
+        <h3><span lang="es">IA actual con tu clave</span><span lang="en">Current AI with your key</span></h3>
+        <p><span lang="es">Modelos actuales de OpenAI y Anthropic con tu propia clave. Sin clave, todo lo demás funciona igual.</span><span lang="en">Current OpenAI and Anthropic models with your own key. Without a key, everything else works the same.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-barra"/></svg></div>
+        <h3><span lang="es">Barra superior plegable</span><span lang="en">Collapsible top bar</span></h3>
+        <p><span lang="es">Se esconde y aparece cuando acercas el ratón: más espacio para la página.</span><span lang="en">Hides away and comes back when the mouse gets close: more room for the page.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-codigo"/></svg></div>
+        <h3><span lang="es">Cristal y CSS propio</span><span lang="en">Glass and your own CSS</span></h3>
+        <p><span lang="es">Temas de cristal, OLED, Nothing, alto contraste y tu propio CSS. En español o en inglés.</span><span lang="en">Glass, OLED, Nothing and high-contrast themes, plus your own CSS. In Spanish or English.</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Capturas ───────── -->
+<section id="capturas" aria-labelledby="t-capturas">
+  <div class="envoltura">
+    <div class="titulo-seccion aparece">
+      <span class="antetitulo"><span lang="es">Capturas</span><span lang="en">Screenshots</span></span>
+      <h2 id="t-capturas"><span lang="es">Así se ve Surf Rust</span><span lang="en">This is Surf Rust</span></h2>
+      <p><span lang="es">Hechas con un perfil nuevo de ejemplo: lo que ves es contenido inventado.</span><span lang="en">Taken with a fresh sample profile: everything you see is made-up content.</span></p>
+    </div>
+
+    <div class="galeria aparece">
+      <figure class="marco">
+        <div class="pantalla">
+          <img id="captura-grande" src="img/capturas/escritorio-es.webp" width="1500" height="950"
+               alt="Escritorio de Surf Rust con tarjetas de imágenes, enlaces y una nota sobre un fondo de cielo">
+          <button class="ampliar" type="button" id="ampliar">
+            <svg aria-hidden="true"><use href="#i-ampliar"/></svg><span lang="es">Ampliar</span><span lang="en">Enlarge</span>
+          </button>
+        </div>
+        <figcaption id="pie-captura" aria-live="polite"></figcaption>
+      </figure>
+      <ul class="miniaturas" id="miniaturas">
+        <li><button type="button" aria-pressed="true" data-captura="escritorio"
+          data-alt-es="Escritorio de Surf Rust con tarjetas de imágenes, enlaces y una nota sobre un fondo de cielo"
+          data-alt-en="Surf Rust desktop with image, link and note cards over a sky wallpaper">
+          <img src="img/capturas/escritorio-es-mini.webp" data-mini="escritorio" width="480" height="304" alt="">
+          <span><span lang="es">Escritorio</span><span lang="en">Desktop</span></span>
+          <template data-lang="es"><strong>Escritorio.</strong> Tarjetas con imágenes, enlaces guardados y notas sobre tu fondo.</template>
+          <template data-lang="en"><strong>Desktop.</strong> Cards with images, saved links and notes over your wallpaper.</template>
+        </button></li>
+        <li><button type="button" aria-pressed="false" data-captura="notas"
+          data-alt-es="Una página abierta con el bloc de notas al lado, con una lista de tareas"
+          data-alt-en="A web page with the notes panel open beside it, showing a to-do list">
+          <img src="img/capturas/notas-es-mini.webp" data-mini="notas" width="480" height="304" alt="">
+          <span><span lang="es">Notas</span><span lang="en">Notes</span></span>
+          <template data-lang="es"><strong>Bloc de notas.</strong> Al lado de la página, con listas de tareas y un chat de IA debajo.</template>
+          <template data-lang="en"><strong>Notes.</strong> Beside the page, with to-do lists and an AI chat right below.</template>
+        </button></li>
+        <li><button type="button" aria-pressed="false" data-captura="miscosas"
+          data-alt-es="Biblioteca de Mis cosas con imágenes, una nota y dos páginas guardadas"
+          data-alt-en="Stuff library with images, a note and two saved pages">
+          <img src="img/capturas/miscosas-es-mini.webp" data-mini="miscosas" width="480" height="304" alt="">
+          <span><span lang="es">Mis cosas</span><span lang="en">Stuff</span></span>
+          <template data-lang="es"><strong>Mis cosas.</strong> Todo lo guardado en una biblioteca, con contextos, notas e historial.</template>
+          <template data-lang="en"><strong>Stuff.</strong> Everything you've saved in one library, with contexts, notes and history.</template>
+        </button></li>
+        <li><button type="button" aria-pressed="false" data-captura="vision"
+          data-alt-es="Visión: un área de la página seleccionada y un campo para preguntar a la IA"
+          data-alt-en="Vision: an area of the page selected and a field to ask the AI">
+          <img src="img/capturas/vision-es-mini.webp" data-mini="vision" width="480" height="304" alt="">
+          <span><span lang="es">Visión</span><span lang="en">Vision</span></span>
+          <template data-lang="es"><strong>Visión.</strong> Marca un área y pregunta por ella, guárdala o cópiala.</template>
+          <template data-lang="en"><strong>Vision.</strong> Mark an area and ask about it, save it or copy it.</template>
+        </button></li>
+        <li><button type="button" aria-pressed="false" data-captura="cristal-oscuro"
+          data-alt-es="Tema de cristal oscuro: barra lateral y notas translúcidas sobre el fondo"
+          data-alt-en="Dark glass theme: translucent sidebar and notes over the wallpaper">
+          <img src="img/capturas/cristal-oscuro-es-mini.webp" data-mini="cristal-oscuro" width="480" height="304" alt="">
+          <span><span lang="es">Cristal oscuro</span><span lang="en">Dark glass</span></span>
+          <template data-lang="es"><strong>Tema de cristal oscuro.</strong> La barra y las notas dejan ver tu fondo, desenfocado.</template>
+          <template data-lang="en"><strong>Dark glass theme.</strong> The sidebar and notes let your wallpaper show through, blurred.</template>
+        </button></li>
+      </ul>
+    </div>
+
+    <div class="videos">
+      <figure class="video cristal aparece">
+        <div class="reproductor">
+          <video muted loop playsinline controls preload="metadata" width="1200" height="760"
+                 poster="video/notas-es.webp" data-video="notas"
+                 data-aria-es="Vídeo: se abre y se cierra el bloc de notas con Ctrl+E" data-aria-en="Video: the notes panel opens and closes with Ctrl+E"
+                 aria-label="Vídeo: se abre y se cierra el bloc de notas con Ctrl+E">
+            <source src="video/notas-es.webm" type="video/webm">
+            <source src="video/notas-es.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption><strong><span lang="es">Notas con</span><span lang="en">Notes with</span> <kbd>Ctrl</kbd>+<kbd>E</kbd></strong>
+          <span lang="es">El bloc de notas aparece al lado de la página.</span><span lang="en">The notes panel slides in beside the page.</span></figcaption>
+      </figure>
+      <figure class="video cristal aparece">
+        <div class="reproductor">
+          <video muted loop playsinline controls preload="metadata" width="1200" height="760"
+                 poster="video/vision-es.webp" data-video="vision"
+                 data-aria-es="Vídeo: Visión, se arrastra para elegir un área de la página" data-aria-en="Video: Vision, dragging to pick an area of the page"
+                 aria-label="Vídeo: Visión, se arrastra para elegir un área de la página">
+            <source src="video/vision-es.webm" type="video/webm">
+            <source src="video/vision-es.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption><strong><span lang="es">Visión con</span><span lang="en">Vision with</span> <kbd>Ctrl</kbd>+<kbd><span lang="es">Mayús</span><span lang="en">Shift</span></kbd>+<kbd>1</kbd></strong>
+          <span lang="es">Arrastra para elegir un área y pregunta.</span><span lang="en">Drag to pick an area and ask.</span></figcaption>
+      </figure>
+      <figure class="video cristal aparece">
+        <div class="reproductor">
+          <video muted loop playsinline controls preload="metadata" width="900" height="560" style="--ar: 900 / 560"
+                 poster="video/pila-es.webp" data-video="pila"
+                 data-aria-es="Vídeo: la pila de Mis cosas se abre en abanico al pasar el ratón" data-aria-en="Video: the Stuff stack fans out on hover"
+                 aria-label="Vídeo: la pila de Mis cosas se abre en abanico al pasar el ratón">
+            <source src="video/pila-es.webm" type="video/webm">
+            <source src="video/pila-es.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption><strong><span lang="es">La pila de Mis cosas</span><span lang="en">The Stuff stack</span></strong>
+          <span lang="es">Pasa el ratón y se abre en abanico.</span><span lang="en">Hover it and it fans out.</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="alfa-sin-capturas cristal aparece">
+      <svg aria-hidden="true"><use href="#i-info"/></svg>
+      <p><span lang="es">El <strong>parche de la alpha</strong> se ve como el Surf 0.5.18 original, con los temas y la barra plegable añadidos. Su repositorio explica cada cambio.</span>
+         <span lang="en">The <strong>alpha patch</strong> looks like the original Surf 0.5.18, plus the added themes and collapsible bar. Its repository explains every change.</span></p>
+    </div>
+  </div>
+</section>
+
+<dialog class="visor" id="visor" data-aria-es="Captura ampliada" data-aria-en="Enlarged screenshot" aria-label="Captura ampliada">
+  <img id="visor-img" src="img/capturas/escritorio-es.webp" width="1500" height="950" alt="">
+  <button class="cerrar" type="button" id="visor-cerrar" data-aria-es="Cerrar" data-aria-en="Close" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+</dialog>
+
+<!-- ───────── Instalación ───────── -->
+<section id="instalar" class="fondo-suave" aria-labelledby="t-instalar">
+  <div class="envoltura">
+    <div class="titulo-seccion aparece">
+      <span class="antetitulo"><span lang="es">Instalación</span><span lang="en">Installation</span></span>
+      <h2 id="t-instalar"><span lang="es">En dos minutos</span><span lang="en">In two minutes</span></h2>
+      <p><span lang="es">Los instaladores no están firmados (un certificado cuesta dinero), así que Windows avisará. Es normal.</span><span lang="en">The installers aren't signed (a certificate costs money), so Windows will warn you. That's expected.</span></p>
+    </div>
+    <div class="instalar">
+      <div class="caja cristal aparece">
+        <ol class="pasos">
+          <li><div>
+            <h3><span lang="es">Descarga el instalador</span><span lang="en">Download the installer</span></h3>
+            <p><span lang="es">Desde la sección <em>Releases</em> de GitHub:</span><span lang="en">From the GitHub <em>Releases</em> page:</span>
+              <a href="https://github.com/jesus953/surf-rust/releases/latest">Surf Rust</a> ·
+              <a href="https://github.com/jesus953/surf-alpha-community-patch/releases/latest"><span lang="es">Surf Alpha · parche</span><span lang="en">Surf Alpha · patch</span></a>.</p>
+          </div></li>
+          <li><div>
+            <h3><span lang="es">Comprueba que es el de verdad</span><span lang="en">Check it's the real one</span></h3>
+            <p><span lang="es">Cada versión trae un <code>SHA256SUMS.txt</code>. En PowerShell, dentro de la carpeta de descargas:</span><span lang="en">Each release ships a <code>SHA256SUMS.txt</code>. In PowerShell, inside your downloads folder:</span></p>
+            <div class="codigo-caja"><pre class="codigo"><code id="orden-hash">Get-FileHash .\Surf-Rust-*-setup.exe -Algorithm SHA256</code></pre><button class="copiar" type="button" data-copia="orden-hash"><span lang="es">Copiar</span><span lang="en">Copy</span></button></div>
+            <p style="margin-top:8px"><span lang="es">El resultado tiene que coincidir letra a letra con la línea del archivo en <code>SHA256SUMS.txt</code>. Para el parche, cambia el nombre por <code>Surf-0.5.18-patched-*-setup.exe</code>.</span><span lang="en">The result must match the file's line in <code>SHA256SUMS.txt</code> character for character. For the patch, use <code>Surf-0.5.18-patched-*-setup.exe</code> instead.</span></p>
+          </div></li>
+          <li><div>
+            <h3><span lang="es">Ejecútalo</span><span lang="en">Run it</span></h3>
+            <p><span lang="es">Surf Rust se instala solo para tu usuario, sin administrador. El parche se instala en Archivos de programa (encima de la alpha si ya la tienes) y conserva tus datos.</span><span lang="en">Surf Rust installs for your user only, no admin. The patch installs into Program Files (over the alpha if you have it) and keeps your data.</span></p>
+          </div></li>
+        </ol>
+      </div>
+
+      <div class="caja cristal aparece">
+        <h3><span lang="es">Si aparece «Windows protegió su PC»</span><span lang="en">If you see "Windows protected your PC"</span></h3>
+        <p class="leyenda"><span lang="es">Es SmartScreen avisando de que el instalador no está firmado. Si el SHA-256 coincide:</span><span lang="en">That's SmartScreen warning that the installer isn't signed. If the SHA-256 matches:</span></p>
+        <div class="smartscreen" role="img"
+             data-aria-es="Ilustración del aviso de SmartScreen: primero «Más información», después «Ejecutar de todas formas»"
+             data-aria-en="Illustration of the SmartScreen warning: first “More info”, then “Run anyway”"
+             aria-label="Ilustración del aviso de SmartScreen: primero «Más información», después «Ejecutar de todas formas»">
+          <div class="ss-cuerpo">
+            <p class="ss-titulo"><span lang="es">Windows protegió su PC</span><span lang="en">Windows protected your PC</span></p>
+            <p class="ss-texto"><span lang="es">Microsoft Defender SmartScreen impidió el inicio de una aplicación no reconocida…</span><span lang="en">Microsoft Defender SmartScreen prevented an unrecognized app from starting…</span></p>
+            <span class="ss-enlace"><span class="marca-paso">1</span><span lang="es">Más información</span><span lang="en">More info</span></span>
+          </div>
+          <div class="ss-pie">
+            <span class="ss-boton"><span class="marca-paso">2</span> <span lang="es">Ejecutar de todas formas</span><span lang="en">Run anyway</span></span>
+            <span class="ss-boton destacado"><span lang="es">No ejecutar</span><span lang="en">Don't run</span></span>
+          </div>
+        </div>
+        <ol class="leyenda">
+          <li><span lang="es">Pulsa <strong>Más información</strong>.</span><span lang="en">Click <strong>More info</strong>.</span></li>
+          <li><span lang="es">Pulsa <strong>Ejecutar de todas formas</strong>.</span><span lang="en">Click <strong>Run anyway</strong>.</span></li>
+        </ol>
+        <div class="aviso-suave">
+          <svg aria-hidden="true"><use href="#i-aviso"/></svg>
+          <p><span lang="es">Descarga solo desde los enlaces de esta página (GitHub). Si el SHA-256 no coincide, no lo ejecutes.</span><span lang="en">Only download from the links on this page (GitHub). If the SHA-256 doesn't match, don't run it.</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Privacidad ───────── -->
+<section id="privacidad" aria-labelledby="t-privacidad">
+  <div class="envoltura">
+    <div class="titulo-seccion aparece">
+      <span class="antetitulo"><span lang="es">Privacidad</span><span lang="en">Privacy</span></span>
+      <h2 id="t-privacidad"><span lang="es">Lo tuyo se queda contigo</span><span lang="en">Your things stay yours</span></h2>
+    </div>
+    <div class="privacidad">
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-ordenador"/></svg></div>
+        <h3><span lang="es">Todo en tu equipo</span><span lang="en">Everything on your PC</span></h3>
+        <p><span lang="es">Pestañas, notas, Mis cosas y ajustes se guardan en tu perfil local. No hay cuenta ni nube.</span><span lang="en">Tabs, notes, Stuff and settings live in your local profile. No account, no cloud.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-llave"/></svg></div>
+        <h3><span lang="es">La IA usa tu clave</span><span lang="en">AI uses your key</span></h3>
+        <p><span lang="es">Las peticiones van directamente de tu equipo al proveedor que elijas, solo cuando usas la IA. Surf Rust guarda la clave cifrada.</span><span lang="en">Requests go straight from your PC to the provider you choose, only when you use AI. Surf Rust stores the key encrypted.</span></p>
+      </article>
+      <article class="caracteristica cristal aparece">
+        <div class="ico" aria-hidden="true"><svg><use href="#i-huella"/></svg></div>
+        <h3><span lang="es">Sin telemetría</span><span lang="en">No telemetry</span></h3>
+        <p><span lang="es">Ninguna de las dos envía estadísticas. El parche corta las llamadas a los servidores de Deta. Y esta web tampoco tiene analítica, cookies ni fuentes externas.</span><span lang="en">Neither sends statistics. The patch cuts calls to Deta's servers. And this site has no analytics, cookies or external fonts either.</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Preguntas ───────── -->
+<section id="preguntas" class="fondo-suave" aria-labelledby="t-preguntas">
+  <div class="envoltura">
+    <div class="titulo-seccion aparece">
+      <span class="antetitulo"><span lang="es">Preguntas</span><span lang="en">FAQ</span></span>
+      <h2 id="t-preguntas"><span lang="es">Preguntas frecuentes</span><span lang="en">Frequently asked questions</span></h2>
+    </div>
+    <div class="preguntas">
+      <details class="cristal aparece">
+        <summary><span lang="es">¿Esto es oficial?</span><span lang="en">Is this official?</span></summary>
+        <div><p><span lang="es">No. Son proyectos de la comunidad, sin relación con Deta. La alpha se comparte con permiso del creador de Surf.</span><span lang="en">No. These are community projects, not affiliated with Deta. The alpha is shared with the permission of Surf's creator.</span></p></div>
+      </details>
+      <details class="cristal aparece">
+        <summary><span lang="es">¿Cuál me instalo?</span><span lang="en">Which one should I install?</span></summary>
+        <div><p><span lang="es">Si quieres algo rápido y ligero, <strong>Surf Rust</strong>. Si quieres el Surf original tal cual era, el <strong>parche de la alpha</strong>. Puedes tener los dos a la vez.</span><span lang="en">If you want something fast and light, <strong>Surf Rust</strong>. If you want the original Surf exactly as it was, the <strong>alpha patch</strong>. You can have both at once.</span></p></div>
+      </details>
+      <details class="cristal aparece">
+        <summary><span lang="es">¿Necesito una clave de IA?</span><span lang="en">Do I need an AI key?</span></summary>
+        <div><p><span lang="es">Solo para las funciones de IA (chat, Visión, resúmenes). Navegar, las notas, el escritorio y Mis cosas funcionan sin ella.</span><span lang="en">Only for the AI features (chat, Vision, summaries). Browsing, notes, the desktop and Stuff all work without one.</span></p></div>
+      </details>
+      <details class="cristal aparece">
+        <summary><span lang="es">¿Pierdo mis datos de Surf?</span><span lang="en">Will I lose my Surf data?</span></summary>
+        <div><p><span lang="es">No. Surf Rust copia tu perfil y deja el original intacto (<code>%APPDATA%\Surf</code>). El parche usa ese mismo perfil y lo conserva al instalar.</span><span lang="en">No. Surf Rust copies your profile and leaves the original untouched (<code>%APPDATA%\Surf</code>). The patch uses that same profile and keeps it when installing.</span></p></div>
+      </details>
+      <details class="cristal aparece">
+        <summary><span lang="es">¿Por qué avisa Windows al instalar?</span><span lang="en">Why does Windows warn me when installing?</span></summary>
+        <div><p><span lang="es">Porque los instaladores no están firmados digitalmente. Comprueba el SHA-256 y sigue los pasos de <a href="#instalar">Instalación</a>.</span><span lang="en">Because the installers aren't digitally signed. Check the SHA-256 and follow the steps under <a href="#instalar">Installation</a>.</span></p></div>
+      </details>
+      <details class="cristal aparece">
+        <summary><span lang="es">¿Hay versión para macOS o Linux?</span><span lang="en">Is there a macOS or Linux version?</span></summary>
+        <div><p><span lang="es">De momento solo Windows 10 y 11. La versión de Surf Rust para Linux está pendiente.</span><span lang="en">Windows 10 and 11 only for now. A Linux version of Surf Rust is pending.</span></p></div>
+      </details>
+      <details class="cristal aparece">
+        <summary><span lang="es">He encontrado un fallo, ¿dónde lo cuento?</span><span lang="en">I found a bug, where do I report it?</span></summary>
+        <div><p><span lang="es">En los Issues de cada repositorio:</span><span lang="en">In each repository's Issues:</span>
+          <a href="https://github.com/jesus953/surf-rust/issues">Surf Rust</a> ·
+          <a href="https://github.com/jesus953/surf-alpha-community-patch/issues"><span lang="es">Surf Alpha · parche</span><span lang="en">Surf Alpha · patch</span></a>.
+          <span lang="es">No compartas claves ni datos personales en ellos.</span><span lang="en">Don't share keys or personal data there.</span></p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── Aviso legal ───────── -->
+<section id="aviso" aria-labelledby="t-aviso" style="padding-top:70px">
+  <div class="envoltura">
+    <div class="legal cristal aparece">
+      <div class="ico" aria-hidden="true"><svg><use href="#i-info"/></svg></div>
+      <div>
+        <h2 id="t-aviso" style="font-size:1.4rem"><span lang="es">Aviso legal</span><span lang="en">Legal notice</span></h2>
+        <p><span lang="es"><strong>Proyectos no oficiales.</strong> Surf Rust y el parche de la comunidad no tienen ninguna relación con Deta GmbH, que no los respalda ni les da soporte.</span>
+           <span lang="en"><strong>Unofficial projects.</strong> Surf Rust and the community patch are not affiliated with Deta GmbH, which neither endorses nor supports them.</span></p>
+        <p><span lang="es">«Surf», su logotipo y el nombre y los logotipos de Deta son marcas de sus respectivos dueños. La alpha 0.5.18 es software de Deta y se comparte con permiso del creador de Surf. El Surf de código abierto de Deta (<code>deta/surf</code>, versiones 1.x) es un producto distinto.</span>
+           <span lang="en">"Surf", its logo and the Deta name and logos are trademarks of their respective owners. The 0.5.18 alpha is Deta software, shared with the permission of Surf's creator. Deta's open-source Surf (<code>deta/surf</code>, 1.x releases) is a different product.</span></p>
+        <p><span lang="es">El software se ofrece tal cual, sin garantías. Las licencias y los créditos completos están en cada repositorio.</span>
+           <span lang="en">The software is provided as is, without warranty. Full licences and credits are in each repository.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="envoltura columnas">
+    <div>
+      <a class="marca" href="#arriba"><img src="img/girasol-128.png" width="30" height="30" alt=""> <span>Surf <span lang="es">comunidad</span><span lang="en">community</span></span></a>
+      <p class="letra-pequena"><span lang="es">Hecho con cariño por la comunidad de Surf. Sin relación con Deta. Esta página no usa cookies, analítica ni recursos de terceros.</span><span lang="en">Made with care by the Surf community. Not affiliated with Deta. This page uses no cookies, analytics or third-party resources.</span></p>
+    </div>
+    <div>
+      <h2>Surf Rust</h2>
+      <ul>
+        <li><a href="https://github.com/jesus953/surf-rust"><svg aria-hidden="true"><use href="#i-github"/></svg><span lang="es">Repositorio</span><span lang="en">Repository</span></a></li>
+        <li><a href="https://github.com/jesus953/surf-rust/releases/latest"><svg aria-hidden="true"><use href="#i-descarga"/></svg><span lang="es">Descargas</span><span lang="en">Downloads</span></a></li>
+        <li><a href="https://github.com/jesus953/surf-rust/issues"><svg aria-hidden="true"><use href="#i-fallo"/></svg><span lang="es">Avisar de un fallo</span><span lang="en">Report a bug</span></a></li>
+      </ul>
+    </div>
+    <div>
+      <h2><span lang="es">Surf Alpha · parche</span><span lang="en">Surf Alpha · patch</span></h2>
+      <ul>
+        <li><a href="https://github.com/jesus953/surf-alpha-community-patch"><svg aria-hidden="true"><use href="#i-github"/></svg><span lang="es">Repositorio</span><span lang="en">Repository</span></a></li>
+        <li><a href="https://github.com/jesus953/surf-alpha-community-patch/releases/latest"><svg aria-hidden="true"><use href="#i-descarga"/></svg><span lang="es">Descargas</span><span lang="en">Downloads</span></a></li>
+        <li><a href="https://github.com/jesus953/surf-alpha-community-patch/issues"><svg aria-hidden="true"><use href="#i-fallo"/></svg><span lang="es">Avisar de un fallo</span><span lang="en">Report a bug</span></a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
