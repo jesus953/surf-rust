@@ -4,6 +4,8 @@
 //!  - una «base» pequeña sin recortar (sale enseguida y sirve mientras se redimensiona la tarjeta), y
 //!  - una «exacta» al tamaño en píxeles de la tarjeta, recortada como `object-fit: cover` y reducida con Catmull-Rom.
 //! Las imágenes remotas (imagen de un enlace, favicon) se descargan a la misma caché con el sistema (urlmon).
+//! Los GIF animados se mueven, como en Surf (donde los pinta el navegador): tras la imagen quieta llegan sus fotogramas
+//! ya al tamaño de la tarjeta y se van mostrando con sus tiempos mientras la tarjeta está a la vista.
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -36,7 +38,17 @@ struct Job {
 enum Done {
     Base(String, egui::ColorImage),
     Exact(String, [u32; 2], egui::ColorImage),
+    /// Fotogramas de un GIF animado al tamaño exacto, con su duración en ms.
+    Anim(String, [u32; 2], Vec<(egui::ColorImage, u32)>),
     Failed(String),
+}
+
+/// GIF animado ya subido: tamaño, fotogramas (textura y fin acumulado en ms), duración total y cuándo empezó.
+struct Anim {
+    size: [u32; 2],
+    frames: Vec<(TextureHandle, u32)>,
+    total: u32,
+    start: Instant,
 }
 
 #[derive(Default)]
@@ -46,6 +58,7 @@ struct Entry {
     pending: Option<[u32; 2]>,
     want: Option<([u32; 2], Instant)>,
     failed: bool,
+    anim: Option<Anim>,
 }
 
 pub struct Media {
@@ -98,6 +111,20 @@ impl Media {
                         }
                     }
                 }
+                Done::Anim(key, size, frames) => {
+                    if let Some(e) = self.entries.get_mut(&key) {
+                        let mut end = 0;
+                        let frames: Vec<(TextureHandle, u32)> = frames
+                            .into_iter()
+                            .enumerate()
+                            .map(|(i, (img, ms))| {
+                                end += ms;
+                                (ctx.load_texture(format!("desk-anim-{i}-{key}"), img, opt), end)
+                            })
+                            .collect();
+                        e.anim = Some(Anim { size, frames, total: end.max(1), start: Instant::now() });
+                    }
+                }
                 Done::Failed(key) => {
                     if let Some(e) = self.entries.get_mut(&key) {
                         e.failed = true;
@@ -148,6 +175,14 @@ impl Media {
             }
         }
         let full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        // GIF animado a este tamaño: el fotograma que toca ahora, y repintar cuando toque el siguiente.
+        if let Some(a) = e.anim.as_ref().filter(|a| a.size == px && !a.frames.is_empty()) {
+            let t = (a.start.elapsed().as_millis() % a.total as u128) as u32;
+            let i = a.frames.iter().position(|(_, end)| t < *end).unwrap_or(0);
+            let (tex, end) = &a.frames[i];
+            ctx.request_repaint_after(Duration::from_millis((end - t).max(1) as u64));
+            return Some((tex.id(), full));
+        }
         match &e.exact {
             Some((s, tex)) if *s == px => Some((tex.id(), full)),
             _ => {
@@ -189,6 +224,60 @@ fn work(job: &Job, cache: &Path, offline: bool, out: &Sender<Done>) {
     let [w, h] = job.size;
     let exact = cover_resize(&thumb, w.min(4096), h.min(4096));
     let _ = out.send(Done::Exact(job.key.clone(), job.size, to_color_image(&exact)));
+    // GIF animado: después de la imagen quieta (que sale ya), sus fotogramas.
+    if let MediaSrc::File(p) = &job.src {
+        if let Some(frames) = gif_frames(p, [w.min(4096), h.min(4096)]) {
+            let _ = out.send(Done::Anim(job.key.clone(), job.size, frames));
+        }
+    }
+}
+
+/// Memoria máxima de los fotogramas de un GIF (a su tamaño en la tarjeta); si no caben, se salta uno de cada dos.
+const ANIM_BUDGET: usize = 48 << 20;
+
+/// Fotogramas de un GIF animado recortados y escalados a `w`×`h` («cover»), con su duración en ms. `None` si no es un
+/// GIF o solo tiene un fotograma.
+fn gif_frames(path: &Path, [w, h]: [u32; 2]) -> Option<Vec<(egui::ColorImage, u32)>> {
+    use image::AnimationDecoder;
+    let bytes = std::fs::read(path).ok()?;
+    if !bytes.starts_with(b"GIF8") {
+        return None;
+    }
+    let dec = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(bytes)).ok()?;
+    let max_frames = (ANIM_BUDGET / (w as usize * h as usize * 4).max(1)).clamp(2, 600);
+    let mut frames: Vec<(image::RgbaImage, u32)> = Vec::new();
+    let mut stride = 1usize;
+    for (i, f) in dec.into_frames().enumerate() {
+        let f = f.ok()?;
+        let (n, d) = f.delay().numer_denom_ms();
+        // Como los navegadores: un retardo de menos de 20 ms cuenta como 100 ms.
+        let ms = if d == 0 || n / d.max(1) < 20 { 100 } else { n / d };
+        if i % stride != 0 {
+            if let Some(last) = frames.last_mut() {
+                last.1 += ms;
+            }
+            continue;
+        }
+        let img = f.into_buffer();
+        let small = if (img.width(), img.height()) == (w, h) { img } else { cover_resize_fast(&img, w, h) };
+        frames.push((small, ms));
+        if frames.len() > max_frames {
+            // Demasiados: de cada dos, uno (sumando sus tiempos), y a partir de aquí se coge uno de cada `stride`.
+            frames = frames.chunks(2).map(|c| (c[0].0.clone(), c.iter().map(|x| x.1).sum())).collect();
+            stride *= 2;
+        }
+    }
+    (frames.len() > 1).then(|| frames.into_iter().map(|(img, ms)| (to_color_image(&img), ms)).collect())
+}
+
+/// `cover_resize` con un filtro más rápido (para los fotogramas de un GIF, que son muchos).
+fn cover_resize_fast(img: &image::RgbaImage, w: u32, h: u32) -> image::RgbaImage {
+    let (iw, ih) = (img.width() as f32, img.height() as f32);
+    let (ir, br) = (iw / ih, w as f32 / h as f32);
+    let (cw, ch) = if ir > br { ((ih * br).round().max(1.0), ih) } else { (iw, (iw / br).round().max(1.0)) };
+    let (cx, cy) = (((iw - cw) / 2.0).max(0.0) as u32, ((ih - ch) / 2.0).max(0.0) as u32);
+    let crop = image::imageops::crop_imm(img, cx, cy, (cw as u32).min(img.width() - cx).max(1), (ch as u32).min(img.height() - cy).max(1)).to_image();
+    image::imageops::resize(&crop, w, h, image::imageops::FilterType::Triangle)
 }
 
 fn to_color_image(img: &image::RgbaImage) -> egui::ColorImage {

@@ -203,3 +203,21 @@ pub fn glass_panel(blur30: &image::RgbaImage, tint: egui::Color32) -> egui::Colo
     saturate(&mut img, 1.5);
     to_color_image(&img)
 }
+
+#[cfg(test)]
+mod gif_tests {
+    /// Un GIF (animado, dos fotogramas) se abre: el primer fotograma, a su tamaño.
+    #[test]
+    fn opens_gif() {
+        let mut bytes = Vec::new();
+        {
+            let mut enc = image::codecs::gif::GifEncoder::new(&mut bytes);
+            for c in [[255u8, 0, 0, 255], [0, 0, 255, 255]] {
+                let f = image::Frame::new(image::RgbaImage::from_pixel(8, 6, image::Rgba(c)));
+                enc.encode_frame(f).unwrap();
+            }
+        }
+        let img = super::open_srgb(&bytes).expect("el GIF no se abre");
+        assert_eq!((img.width(), img.height()), (8, 6));
+    }
+}

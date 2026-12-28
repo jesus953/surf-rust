@@ -215,6 +215,11 @@ impl App {
             Ev::DownloadStarting(args, deferral) => self.plumb_download_starting(id, args, deferral),
             Ev::DownloadChanged => self.plumb_poll_downloads(),
             Ev::Permission(args, deferral) => self.plumb_permission(id, args, deferral),
+            Ev::ScriptDialog(args, deferral) => {
+                self.mark("página: aviso de la página");
+                self.plumb.asks.push_back(Ask::Script { tab: id, args, deferral });
+                ctx.request_repaint();
+            }
             Ev::External { uri, origin, user } => self.plumb_external(id, uri, origin, user),
             Ev::Zoom(z) => {
                 let known = self.plumb.tab_zoom.insert(id, z);
@@ -623,6 +628,22 @@ impl App {
     }
 
     fn plumb_download_starting(&mut self, tab: TabId, args: ICoreWebView2DownloadStartingEventArgs, deferral: ICoreWebView2Deferral) {
+        // Una navegación que acaba en descarga no «empieza a cargar» (`LoadStart`): sin esto, la página de error de un
+        // fallo anterior seguía puesta, ya con la dirección de la descarga.
+        if let Some(l) = self.life.tabs.get_mut(&tab) {
+            l.load_error = None;
+        }
+        // Tampoco cambia de página: la pestaña vuelve a la dirección que muestra (escrita en la barra, se quedaba la
+        // de la descarga, y al restaurar la sesión se volvía a descargar).
+        if let Some(i) = self.tab_index(tab) {
+            if let Some(w) = self.tabs[i].web.as_ref() {
+                let shown = pwstr(|s| unsafe { w.core().Source(s) });
+                if !shown.is_empty() && shown != self.tabs[i].url {
+                    self.tabs[i].url = shown;
+                    self.touch_session();
+                }
+            }
+        }
         let op = unsafe { args.DownloadOperation() }.ok();
         let url = op.as_ref().map(|o| pwstr(|s| unsafe { o.Uri(s) })).unwrap_or_default();
         let mime = op.as_ref().map(|o| pwstr(|s| unsafe { o.MimeType(s) })).unwrap_or_default();
@@ -950,6 +971,27 @@ impl App {
                 let p = external::prompt(url, origin, proto);
                 prompt::Dialog::new(p.message, p.detail.lines().map(str::to_owned).collect(), p.checkbox, p.cancel, p.ok)
             }
+            Ask::Script { args, .. } => {
+                let mut kind = COREWEBVIEW2_SCRIPT_DIALOG_KIND::default();
+                let _ = unsafe { args.Kind(&mut kind) };
+                let msg = pwstr(|s| unsafe { args.Message(s) });
+                let lines: Vec<String> = msg.lines().map(str::to_owned).collect();
+                // Como los navegadores: el aviso lleva el sitio que lo pide.
+                let uri = pwstr(|s| unsafe { args.Uri(s) });
+                let host = permissions::origin_of(&uri).trim_start_matches("https://").trim_start_matches("http://").to_owned();
+                let title = if host.is_empty() { i18n::tr("Esta página dice").to_owned() } else { format!("{host} {}", i18n::tr("dice")) };
+                let (cancel, ok) = (i18n::tr("Cancelar").to_owned(), i18n::tr("Aceptar").to_owned());
+                if kind == COREWEBVIEW2_SCRIPT_DIALOG_KIND_BEFOREUNLOAD {
+                    prompt::Dialog::page(i18n::tr("¿Salir de esta página?").to_owned(), vec![i18n::tr("Es posible que no se guarden los cambios que hayas hecho.").to_owned()], cancel, i18n::tr("Salir").to_owned(), None)
+                } else if kind == COREWEBVIEW2_SCRIPT_DIALOG_KIND_ALERT {
+                    prompt::Dialog::page(title, lines, String::new(), ok, None)
+                } else if kind == COREWEBVIEW2_SCRIPT_DIALOG_KIND_PROMPT {
+                    let default = pwstr(|s| unsafe { args.DefaultText(s) });
+                    prompt::Dialog::page(title, lines, cancel, ok, Some(default))
+                } else {
+                    prompt::Dialog::page(title, lines, cancel, ok, None)
+                }
+            }
         }
     }
 
@@ -964,6 +1006,12 @@ impl App {
                     for (a, d) in &reqs {
                         answer_permission(a, d, false);
                     }
+                    if n == 0 {
+                        self.plumb.dialog = None;
+                    }
+                }
+                Ask::Script { tab, deferral, .. } if !alive.contains(&tab) => {
+                    let _ = unsafe { deferral.Complete() };
                     if n == 0 {
                         self.plumb.dialog = None;
                     }
@@ -994,7 +1042,7 @@ impl App {
     }
 
     fn plumb_answer(&mut self, yes: bool, remember: bool) {
-        self.plumb.dialog = None;
+        let typed = self.plumb.dialog.take().and_then(|d| d.input);
         let Some(ask) = self.plumb.asks.pop_front() else { return };
         match ask {
             Ask::Permission { origin, kind, reqs, .. } => {
@@ -1014,6 +1062,19 @@ impl App {
                     self.mark(&format!("aplicación externa {proto}: {}", if ok { "abierta" } else { "sin aplicación que la abra" }));
                 }
                 self.plumb.external.finish(&origin, &proto, Instant::now());
+            }
+            Ask::Script { args, deferral, .. } => {
+                // Aceptar (con lo escrito, en `prompt`); sin `Accept` la página recibe «cancelar» / se queda.
+                unsafe {
+                    if yes {
+                        if let Some(t) = &typed {
+                            let _ = args.SetResultText(&HSTRING::from(t.as_str()));
+                        }
+                        let _ = args.Accept();
+                    }
+                    let _ = deferral.Complete();
+                }
+                self.mark(&format!("página: aviso {}", if yes { "aceptado" } else { "cancelado" }));
             }
         }
         self.plumb_give_focus();

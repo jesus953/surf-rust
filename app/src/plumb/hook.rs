@@ -3,7 +3,7 @@
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
     take_pwstr, ContextMenuRequestedEventHandler, DownloadStartingEventHandler, FindActiveMatchIndexChangedEventHandler, FindMatchCountChangedEventHandler, LaunchingExternalUriSchemeEventHandler,
-    NavigationCompletedEventHandler, PermissionRequestedEventHandler, SourceChangedEventHandler, ZoomFactorChangedEventHandler,
+    NavigationCompletedEventHandler, PermissionRequestedEventHandler, ScriptDialogOpeningEventHandler, SourceChangedEventHandler, ZoomFactorChangedEventHandler,
 };
 use windows::core::{Interface, BOOL, PWSTR};
 use wry::{WebView, WebViewExtWindows};
@@ -61,6 +61,21 @@ pub unsafe fn hook(view: &WebView, id: TabId, push: impl Fn(WebEvent) + Clone + 
             &mut token,
         )?;
     }
+
+    // Avisos de la página (`alert`, `confirm`, `prompt`, «¿Salir de la página?»): con el diálogo de Surf, no el de Edge.
+    if let Ok(s) = wv.Settings() {
+        let _ = s.SetAreDefaultScriptDialogsEnabled(false);
+    }
+    let p = push.clone();
+    wv.add_ScriptDialogOpening(
+        &ScriptDialogOpeningEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let deferral = args.GetDeferral()?;
+            p(WebEvent::Plumb(id, Ev::ScriptDialog(args, deferral)));
+            Ok(())
+        })),
+        &mut token,
+    )?;
 
     // Permisos: los recuerda la aplicación (`permissions.json`), no el perfil de WebView2.
     let p = push.clone();

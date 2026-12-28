@@ -348,6 +348,12 @@ unsafe fn hook_events(view: &WebView, id: TabId, push: impl Fn(WebEvent) + Clone
     if let Ok(s) = wv.Settings() {
         let _ = s.SetIsBuiltInErrorPageEnabled(false);
     }
+    // Sin el autocompletar de formularios de Edge (su desplegable oscuro no se puede pintar como Surf, y el Surf
+    // original, en Electron, no lo tenía). Las contraseñas tampoco las guarda el motor: para eso están las extensiones.
+    if let Ok(s) = wv.Settings().and_then(|s| s.cast::<ICoreWebView2Settings4>()) {
+        let _ = s.SetIsGeneralAutofillEnabled(false);
+        let _ = s.SetIsPasswordAutosaveEnabled(false);
+    }
 
     wv.add_NewWindowRequested(
         &NewWindowRequestedEventHandler::create(Box::new(move |_, args| {

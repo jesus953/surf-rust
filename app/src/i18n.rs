@@ -287,6 +287,12 @@ static TABLE: &[(&str, &str, &str)] = &[
     ("ext.uninstalled", "Extensión desinstalada.", "Extension uninstalled."),
     ("ext.uninstall_failed", "No se pudo desinstalar la extensión.", "Could not uninstall the extension."),
     ("dialog.cancel", "Cancelar", "Cancel"),
+    ("page.dialog.says", "dice", "says"),
+    ("page.dialog.this", "Esta página dice", "This page says"),
+    ("page.dialog.ok", "Aceptar", "OK"),
+    ("page.dialog.leave_title", "¿Salir de esta página?", "Leave this page?"),
+    ("page.dialog.leave_text", "Es posible que no se guarden los cambios que hayas hecho.", "Changes you made may not be saved."),
+    ("page.dialog.leave", "Salir", "Leave"),
     // Visión (`chat/shot.rs`): píldora de instrucciones sobre la página.
     ("vision.instructions", "Haz clic y arrastra para usar Visión", "Click and drag to use Vision"),
     ("vision.save", "Guardar", "Save"),

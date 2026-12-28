@@ -35,6 +35,8 @@ pub enum Ev {
     /// Cambió el estado de una descarga (se repasan todas).
     DownloadChanged,
     Permission(ICoreWebView2PermissionRequestedEventArgs, ICoreWebView2Deferral),
+    /// `alert`, `confirm`, `prompt` o el aviso de salir de la página (`beforeunload`): los pinta Surf Rust, no Edge.
+    ScriptDialog(ICoreWebView2ScriptDialogOpeningEventArgs, ICoreWebView2Deferral),
     /// Una página quiere abrir otra aplicación. `origin = None`: se deduce de la pestaña.
     External { uri: String, origin: Option<String>, user: bool },
     Zoom(f64),
@@ -58,6 +60,7 @@ impl std::fmt::Debug for Ev {
             Ev::DownloadStarting(..) => "DownloadStarting",
             Ev::DownloadChanged => "DownloadChanged",
             Ev::Permission(..) => "Permission",
+            Ev::ScriptDialog(..) => "ScriptDialog",
             Ev::External { .. } => "External",
             Ev::Zoom(_) => "Zoom",
             Ev::Navigated(_) => "Navigated",
@@ -93,6 +96,7 @@ struct PendingMenu {
 enum Ask {
     Permission { tab: TabId, origin: String, kind: permissions::Kind, reqs: Vec<(ICoreWebView2PermissionRequestedEventArgs, ICoreWebView2Deferral)> },
     External { origin: String, proto: String, url: String },
+    Script { tab: TabId, args: ICoreWebView2ScriptDialogOpeningEventArgs, deferral: ICoreWebView2Deferral },
 }
 
 /// Descarga de una URL pedida por la aplicación (`downloadURL` de Electron): un webview oculto del mismo perfil la
