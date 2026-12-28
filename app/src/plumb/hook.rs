@@ -2,7 +2,8 @@
 //! y llegan a la aplicación como `WebEvent::Plumb(id, Ev)` por la misma cola que los demás.
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
-    take_pwstr, ContextMenuRequestedEventHandler, DownloadStartingEventHandler, FindActiveMatchIndexChangedEventHandler, FindMatchCountChangedEventHandler, LaunchingExternalUriSchemeEventHandler,
+    take_pwstr, ContextMenuRequestedEventHandler, DownloadStartingEventHandler, FindActiveMatchIndexChangedEventHandler, FindMatchCountChangedEventHandler, IsDefaultDownloadDialogOpenChangedEventHandler,
+    LaunchingExternalUriSchemeEventHandler,
     NavigationCompletedEventHandler, PermissionRequestedEventHandler, ScriptDialogOpeningEventHandler, SourceChangedEventHandler, ZoomFactorChangedEventHandler,
 };
 use windows::core::{Interface, BOOL, PWSTR};
@@ -76,6 +77,23 @@ pub unsafe fn hook(view: &WebView, id: TabId, push: impl Fn(WebEvent) + Clone + 
         })),
         &mut token,
     )?;
+
+    // El panel «Descargas» de Edge se abría igualmente (con descargas canceladas y nombres de archivo internos), aunque
+    // la descarga ya estuviera gestionada: en cuanto se abre, se cierra. Las descargas las enseña Surf Rust.
+    if let Ok(w9) = wv.cast::<ICoreWebView2_9>() {
+        w9.add_IsDefaultDownloadDialogOpenChanged(
+            &IsDefaultDownloadDialogOpenChangedEventHandler::create(Box::new(move |wv, _| {
+                if let Some(w9) = wv.and_then(|w| w.cast::<ICoreWebView2_9>().ok()) {
+                    let mut open = BOOL(0);
+                    if w9.IsDefaultDownloadDialogOpen(&mut open).is_ok() && open.as_bool() {
+                        let _ = w9.CloseDefaultDownloadDialog();
+                    }
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
 
     // Permisos: los recuerda la aplicación (`permissions.json`), no el perfil de WebView2.
     let p = push.clone();

@@ -155,8 +155,9 @@ impl App {
     pub(crate) fn plumb_park(&mut self, id: TabId, web: Option<crate::web::WebTab>) {
         let Some(w) = web else { return };
         if self.plumb.downloads.iter().any(|d| !d.finished && d.tab == id) {
+            // Solo oculto: navegarlo (a `about:blank`) dejaba la descarga parada en 0 % y luego cancelada (las
+            // ventanas que solo abren una descarga se cierran en cuanto empieza: así se quedaban todas a medias).
             w.show(false);
-            w.navigate("about:blank");
             self.plumb.parked.insert(id, w);
         }
     }
@@ -628,6 +629,23 @@ impl App {
     }
 
     fn plumb_download_starting(&mut self, tab: TabId, args: ICoreWebView2DownloadStartingEventArgs, deferral: ICoreWebView2Deferral) {
+        // Ventana nueva que solo abre una descarga (`target="_blank"`, `window.open`): Chromium la cierra en cuanto
+        // empieza, wry destruye entonces su webview y la descarga se quedaba en 0 % y acababa cancelada. Se cancela ahí
+        // y se vuelve a pedir desde el webview oculto de descargas (mismas cookies del perfil), que vive hasta que acaba.
+        if let Some(t) = self.tab_index(tab).map(|i| &self.tabs[i]).filter(|t| t.opener.is_some()) {
+            let url = unsafe { args.DownloadOperation() }.ok().map(|o| pwstr(|s| unsafe { o.Uri(s) })).unwrap_or_default();
+            let shown = t.web.as_ref().map(|w| pwstr(|s| unsafe { w.core().Source(s) })).unwrap_or_default();
+            let refetchable = url.starts_with("https://") || url.starts_with("http://");
+            if refetchable && (shown.is_empty() || shown == "about:blank" || shown == url) {
+                unsafe {
+                    let _ = args.SetCancel(true);
+                    let _ = deferral.Complete();
+                }
+                self.mark("descarga desde una ventana nueva: se pide de nuevo desde el webview oculto");
+                self.plumb_fetch(&url, false);
+                return;
+            }
+        }
         // Una navegación que acaba en descarga no «empieza a cargar» (`LoadStart`): sin esto, la página de error de un
         // fallo anterior seguía puesta, ya con la dirección de la descarga.
         if let Some(l) = self.life.tabs.get_mut(&tab) {
