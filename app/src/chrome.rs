@@ -266,7 +266,10 @@ impl App {
 
         let x0 = side.left() + SIDE_PAD;
         let w = side.width() - 2.0 * SIDE_PAD;
-        let mut y = side.top();
+        // Con la barra superior plegable la barra lateral llega hasta arriba y su contenido empieza 8 px más abajo:
+        // pegado arriba quedaba raro, y los 42,5 px de la barra superior de Surf se veían demasiado bajos.
+        let top = side.top() + if self.settings.collapsible_topbar && side.top() <= full.top() + 0.5 { 8.0 } else { 0.0 };
+        let mut y = top;
         let mut activate: Option<usize> = None;
         let mut close: Option<usize> = None;
         let mut save: Option<usize> = None;
@@ -464,7 +467,7 @@ impl App {
         self.ask_floaty(ui, ask);
 
         // Tirador de ancho (encima de todo lo demás de la barra).
-        self.kit_sidebar_end(ui, side, peeking);
+        self.kit_sidebar_end(ui, side, top, peeking);
 
         if let Some(i) = save {
             self.stuff_tab_button(i);

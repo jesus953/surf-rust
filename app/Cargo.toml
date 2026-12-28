@@ -1,6 +1,6 @@
 [package]
 name = "surf"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "Surf alpha, copia nativa en Rust"
 
@@ -74,6 +74,8 @@ features = [
     "Win32_Globalization",
     # Visión: foto de la ventana entera al instante (`win::print_client`).
     "Win32_Storage_Xps",
+    # Ventana de imagen dentro de imagen del motor web: aviso de ventanas nuevas (`pip.rs`).
+    "Win32_UI_Accessibility",
 ]
 
 [profile.dev]

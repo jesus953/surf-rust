@@ -19,6 +19,7 @@ mod secret;
 mod settings;
 mod notes;
 mod palette;
+mod pip;
 mod plumb;
 mod render;
 mod shapes;

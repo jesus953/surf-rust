@@ -205,6 +205,8 @@ pub fn note_browser(wv: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWeb
     let mut pid = 0u32;
     if unsafe { wv.BrowserProcessId(&mut pid) }.is_ok() && pid != 0 {
         BROWSER_PID.store(pid, std::sync::atomic::Ordering::Relaxed);
+        // Su ventana de imagen dentro de imagen, sin botón propio en la barra de tareas (pip.rs).
+        crate::pip::watch(pid);
     }
 }
 

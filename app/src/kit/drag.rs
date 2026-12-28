@@ -94,8 +94,9 @@ impl App {
     }
 
     /// Al final de `sidebar()`: guarda la caja de la barra y atiende el tirador de ancho.
-    pub(crate) fn kit_sidebar_end(&mut self, ui: &mut egui::Ui, side: Rect, peeking: bool) {
-        self.kit.side_rect = Some(side);
+    /// `top` = donde empieza el contenido (las fijadas); las zonas de arrastre de pestañas cuentan desde ahí.
+    pub(crate) fn kit_sidebar_end(&mut self, ui: &mut egui::Ui, side: Rect, top: f32, peeking: bool) {
+        self.kit.side_rect = Some(Rect::from_min_max(pos2(side.left(), top), side.max));
         let handle = Rect::from_min_max(pos2(side.right() - 3.5, side.top()), side.right_bottom());
         let grab = Rect::from_min_max(pos2(side.right() - 10.5, side.top()), side.right_bottom());
         if peeking {
