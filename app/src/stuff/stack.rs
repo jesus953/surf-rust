@@ -55,8 +55,9 @@ impl App {
         let ctx = ui.ctx().clone();
         let side = clip;
         let full = k >= 1.0;
-        let resp = ui.interact(area, ui.scope_id().with("stuff-stack"), Sense::click());
+        let resp = ui.interact(area, ui.scope_id().with("stuff-stack"), Sense::click_and_drag());
         let hover = ctx.animate_bool_with_time(resp.id.with("h"), resp.hovered(), 0.23);
+        let mut rects: Vec<(usize, Rect)> = Vec::new();
         let p = ui.painter().with_clip_rect(clip);
         if self.stuff.stack_media.is_none() {
             self.stuff.stack_media = Some(Media::new(&self.profile, &ctx));
@@ -80,6 +81,7 @@ impl App {
             // Abanico al pasar el ratón: las de detrás se separan hacia arriba.
             let c = center + vec2(0.0, -(k as f32) * 2.0 * scale - hover * k as f32 * 6.0 * scale);
             let r = Rect::from_center_size(c, vec2(64.0, 55.0) * scale);
+            rects.push((k, r));
             let pen = Pen { p: &p, xf: Xf { center: c, angle: deg.to_radians(), alpha } };
             self.stuff_stack_card(&ctx, &pen, media.as_mut(), &d, r, scale);
         }
@@ -96,7 +98,50 @@ impl App {
         if resp.clicked() {
             self.stuff_open(None);
         }
+        self.stuff_stack_drag(&ctx, &resp, &rects, side);
         self.stuff_stack_drop(&ctx, area);
+    }
+
+    /// Arrastrar una tarjeta de la pila (Surf: las de `#stuff-stack` se arrastran como las del cajón): aquí solo empieza;
+    /// lo sigue `stuff_stack_drag_update`. `rects` = (posición en la pila, caja), la de delante es la 0; `side` = la
+    /// barra (soltar encima no hace nada).
+    fn stuff_stack_drag(&mut self, ctx: &egui::Context, resp: &egui::Response, rects: &[(usize, Rect)], side: Rect) {
+        self.stuff.stack_side = Some(side);
+        if resp.drag_started_by(egui::PointerButton::Primary) {
+            let at = ctx.input(|i| i.pointer.press_origin()).or(resp.interact_pointer_pos()).unwrap_or(resp.rect.center());
+            let hit = rects.iter().filter(|(_, r)| r.contains(at)).map(|(i, _)| *i).min();
+            let id = hit.or((!rects.is_empty()).then_some(0)).and_then(|i| self.stuff.stack.get(i)).and_then(|d| d.resource_id.clone());
+            self.stuff.stack_drag = id.map(|id| super::Drag { ids: vec![id], start: at, pos: at, active: false });
+        }
+    }
+
+    /// Cada fotograma, después de la barra lateral (aunque ya no se pinte): fantasma junto al ratón y, al soltar en el
+    /// escritorio, la cosa se añade allí como tarjeta.
+    pub(crate) fn stuff_stack_drag_update(&mut self, ctx: &egui::Context) {
+        let side = self.stuff.stack_side.take();
+        let Some(mut dr) = self.stuff.stack_drag.take() else { return };
+        let (pos, down) = ctx.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down()));
+        if let Some(q) = pos {
+            dr.pos = q;
+        }
+        if !dr.active && dr.pos.distance(dr.start) > 6.0 {
+            dr.active = true;
+        }
+        if dr.active {
+            Self::stuff_drag_ghost(ctx, &dr);
+        }
+        if down {
+            self.stuff.stack_drag = Some(dr);
+            return;
+        }
+        let over_side = side.is_some_and(|r| r.contains(dr.pos));
+        if dr.active && self.desk.visible() && !over_side {
+            for id in &dr.ids {
+                self.desk.add_existing(id, Some(dr.pos));
+            }
+            self.kit.toasts.success(crate::i18n::tr("Añadido al escritorio"));
+            self.mark("mis cosas: tarjeta de la pila soltada en el escritorio");
+        }
     }
 
     /// Archivos soltados encima de la pila: se guardan.
@@ -184,7 +229,7 @@ impl App {
                 zone = zone.union(Rect::from_center_size(center + grid_offset(i, cols), CARD).expand(10.0));
             }
         }
-        let blocked = self.stuff.open || self.kit.modal_open() || self.kit.drag.is_some();
+        let blocked = self.stuff.open || self.kit.modal_open() || self.kit.drag.is_some() || self.stuff.stack_drag.as_ref().is_some_and(|d| d.active);
         let q = self.stuff_stack_pointer(&ctx, out);
         // Para abrir: el ratón encima de las tarjetas (no en cualquier punto de la esquina, que se cruza al sacar la
         // barra por el borde izquierdo) y quieto ahí `OPEN_DELAY`. Ya abierto, basta con seguir en la rejilla.
@@ -226,11 +271,13 @@ impl App {
         }
         let screen = ctx.content_rect();
         let mut clicked = false;
+        let mut zone_resp = None;
+        let mut rects: Vec<(usize, Rect)> = Vec::new();
         let mut holes: Vec<(Rect, f32)> = Vec::new();
         // Encima de la botonera y de la lista de pestañas (capa intermedia; los menús del kit siguen encima).
         egui::Area::new(egui::Id::unique("stuff-stack-fan")).order(egui::Order::Middle).fixed_pos(zone.min).constrain(false).show(&ctx, |ui| {
             ui.set_clip_rect(screen);
-            let resp = ui.allocate_rect(zone, Sense::click());
+            let resp = ui.allocate_rect(zone, Sense::click_and_drag());
             clicked = resp.clicked();
             if resp.hovered() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -253,6 +300,7 @@ impl App {
                     continue;
                 }
                 let r = Rect::from_center_size(c, CARD);
+                rects.push((i, r));
                 let pen = Pen { p: &p, xf: Xf { center: c, angle, alpha } };
                 self.stuff_stack_card(&ctx, &pen, media.as_mut(), &d, r, 1.0);
                 // Hueco en la página: la caja exacta en reposo; mientras gira, la caja que la contiene.
@@ -260,6 +308,7 @@ impl App {
                 let ext = vec2(CARD.x * cos + CARD.y * sin, CARD.x * sin + CARD.y * cos) + vec2(2.0, 2.0);
                 holes.push(if angle.abs() < 0.002 { (r.expand(1.0), 7.0) } else { (Rect::from_center_size(c, ext), 0.0) });
             }
+            zone_resp = Some(resp);
         });
         // Misma capa que la barra lateral asomada (`Order::Middle`, que se crea antes): sin esto la pila queda debajo de
         // ella y en reposo no se ve.
@@ -271,6 +320,9 @@ impl App {
         }
         if clicked {
             self.stuff_open(None);
+        }
+        if let Some(resp) = zone_resp {
+            self.stuff_stack_drag(&ctx, &resp, &rects, side);
         }
         self.stuff_stack_drop(&ctx, zone);
     }

@@ -97,12 +97,17 @@ impl App {
     pub(crate) fn kit_sidebar_end(&mut self, ui: &mut egui::Ui, side: Rect, peeking: bool) {
         self.kit.side_rect = Some(side);
         let handle = Rect::from_min_max(pos2(side.right() - 3.5, side.top()), side.right_bottom());
+        let grab = Rect::from_min_max(pos2(side.right() - 10.5, side.top()), side.right_bottom());
         if peeking {
-            // Asomada: el tirador se ve siempre (captura 03b), pero no redimensiona.
-            ui.painter().rect_filled(handle, 0.0, rgba(168, 85, 247, 0.5));
+            // Asomada: no redimensiona, y el tirador solo se ve con el ratón encima, como sin asomar (antes se veía
+            // siempre y quedaba una raya morada fija en el borde).
+            let on = ui.rect_contains_pointer(grab);
+            let t = ui.ctx().animate_bool_with_time(egui::Id::unique("surf-side-resize"), on, 0.3);
+            if t > 0.0 {
+                ui.painter().rect_filled(handle, 0.0, rgba(168, 85, 247, 0.5 * t));
+            }
             return;
         }
-        let grab = Rect::from_min_max(pos2(side.right() - 10.5, side.top()), side.right_bottom());
         let resp = ui.interact(grab, ui.scope_id().with("side-resize"), Sense::drag());
         if resp.drag_started_by(egui::PointerButton::Primary) {
             let x = ui.input(|i| i.pointer.press_origin()).map(|q| q.x).unwrap_or(side.right());

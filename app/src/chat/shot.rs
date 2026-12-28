@@ -57,6 +57,9 @@ impl Shot {
 /// (`ViewportCommand::Screenshot`) con las fotos de las vistas web a la vista (`CapturePreview`) pegadas en sus cajas,
 /// así funciona igual sobre el escritorio, sobre una página o con el bloc de notas abierto.
 pub(crate) struct Picker {
+    /// Foto rápida de la ventana entera (`win::print_client`), ya con su textura nítida y la desenfocada, y lo que
+    /// tardaron la foto y la foto con el desenfoque (ms). `None` dentro = ha fallado y se sigue por el camino lento.
+    fast: Option<Receiver<Option<(image::RgbaImage, egui::ColorImage, egui::ColorImage, (u128, u128))>>>,
     /// Foto de lo que pinta egui (llega en uno o dos fotogramas).
     ui_rx: Option<Receiver<Arc<egui::ColorImage>>>,
     ui_img: Option<Arc<egui::ColorImage>>,
@@ -106,6 +109,64 @@ impl Picker {
     /// Área elegida (para el control de pruebas).
     pub fn selection(&self) -> Option<Rect> {
         self.sel
+    }
+}
+
+/// Desenfoque del telón (gaussiano de `sigma` píxeles) a resolución completa en unos milisegundos: `fast_blur` tardaba
+/// ~0,3 s en una ventana grande y era lo que retrasaba Visión, y reducir la foto y ampliarla se veía pixelado. Pasadas
+/// de núcleos binomiales separables (5 tomas = varianza 1, 3 tomas = varianza ½) hasta sumar `sigma²`, repartidas por
+/// filas entre los núcleos del procesador.
+pub fn soften(img: &image::RgbaImage, sigma: f32) -> image::RgbaImage {
+    let (w, h) = (img.width() as usize, img.height() as usize);
+    if w == 0 || h == 0 {
+        return img.clone();
+    }
+    let var = sigma * sigma;
+    let mut kernels: Vec<&[u32]> = vec![&[1, 4, 6, 4, 1]; var.floor() as usize];
+    if var - var.floor() >= 0.25 {
+        kernels.push(&[1, 2, 1]);
+    }
+    let mut a = img.as_raw().clone();
+    let mut b = vec![0u8; a.len()];
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(16);
+    let rows_per = h.div_ceil(threads);
+    for k in kernels {
+        for horizontal in [true, false] {
+            let src = &a;
+            std::thread::scope(|sc| {
+                for (n, chunk) in b.chunks_mut(rows_per * w * 4).enumerate() {
+                    sc.spawn(move || blur_rows(src, chunk, n * rows_per, w, h, k, horizontal));
+                }
+            });
+            std::mem::swap(&mut a, &mut b);
+        }
+    }
+    image::RgbaImage::from_raw(w as u32, h as u32, a).unwrap_or_default()
+}
+
+/// Una pasada del núcleo `k` (de suma potencia de 2) sobre las filas `y0..` que caben en `out`, con el borde repetido.
+fn blur_rows(src: &[u8], out: &mut [u8], y0: usize, w: usize, h: usize, k: &[u32], horizontal: bool) {
+    let r = k.len() / 2;
+    let shift = k.iter().sum::<u32>().trailing_zeros();
+    let half = 1u32 << (shift - 1);
+    for (dy, row) in out.chunks_exact_mut(w * 4).enumerate() {
+        let y = y0 + dy;
+        for x in 0..w {
+            let mut acc = [half; 3];
+            for (i, &kv) in k.iter().enumerate() {
+                let o = i as isize - r as isize;
+                let (sx, sy) = if horizontal { ((x as isize + o).clamp(0, w as isize - 1) as usize, y) } else { (x, (y as isize + o).clamp(0, h as isize - 1) as usize) };
+                let p = (sy * w + sx) * 4;
+                acc[0] += kv * src[p] as u32;
+                acc[1] += kv * src[p + 1] as u32;
+                acc[2] += kv * src[p + 2] as u32;
+            }
+            let q = x * 4;
+            row[q] = (acc[0] >> shift) as u8;
+            row[q + 1] = (acc[1] >> shift) as u8;
+            row[q + 2] = (acc[2] >> shift) as u8;
+            row[q + 3] = 255;
+        }
     }
 }
 
@@ -280,53 +341,41 @@ impl App {
     /// telón salen en cuanto llega la de la interfaz; la foto tapa las vistas web cuando llegan las suyas.
     fn chat_shot_begin(&mut self, bar: bool) -> Result<(), &'static str> {
         let Some(ctx) = self.chat.repaint.clone() else { return Err("la interfaz aún no ha pintado") };
-        let ppp = ctx.pixels_per_point();
         let full = self.chat.full_rect;
         if !full.is_positive() {
             return Err("la ventana aún no ha pintado");
         }
-        // Una vista quieta no pinta y `CapturePreview` espera a su siguiente fotograma (más de un segundo): una
-        // animación de dos fotogramas, invisible y sin tocar el DOM, lo provoca (ver `stuff/backdrop.rs`).
-        const NUDGE: &str = "document.documentElement.animate([{opacity:1},{opacity:.999}],{duration:40})";
-        let mut parts = Vec::new();
-        let mut page = None;
-        let web = self.chat.web_rect;
-        if !self.desk.visible() && self.notes_full_note().is_none() && web.is_positive() {
-            if let Some(w) = self.active_web() {
-                let slot = Rc::new(RefCell::new(None));
-                let _ = w.view.evaluate_script(NUDGE);
-                if crate::mini::capture(w, slot.clone(), ctx.clone()).is_ok() {
-                    parts.push((web, slot));
-                    page = Some(web);
-                }
-            }
-        }
-        // El bloc de notas (panel y nota en pestaña) también es una vista web.
-        let full_note = self.notes_full_note().is_some();
-        for (h, shown) in [(self.notes.side.as_ref(), self.notes.open), (self.notes.full.as_ref(), full_note)] {
-            let Some(h) = h.filter(|h| shown && h.visible) else { continue };
-            let Some((r, _, _)) = &h.placed else { continue };
-            let rect = Rect::from_min_size(pos2(r[0] as f32 / ppp, r[1] as f32 / ppp), vec2(r[2] as f32 / ppp, r[3] as f32 / ppp));
-            let slot = Rc::new(RefCell::new(None));
-            let _ = h.view.evaluate_script(NUDGE);
-            if crate::mini::capture_core(&h.view.webview(), slot.clone(), ctx.clone()).is_ok() {
-                parts.push((rect, slot));
-                if full_note && page.is_none() && rect.intersects(web) {
-                    page = Some(rect);
-                }
-            }
-        }
-        let (tx, rx) = channel();
-        let c2 = ctx.clone();
-        ctx.request_screenshot(move |img| {
-            let _ = tx.send(img);
-            c2.request_repaint();
+        // Lo rápido: una sola foto de la ventana tal como se ve (`PrintWindow`), recortada y desenfocada en otro hilo.
+        // Si falla, la de antes: la de egui y la de cada vista web, compuestas.
+        let fast = self.main_hwnd.map(|h| {
+            let (tx, rx) = channel();
+            let (hwnd, ppp, c2) = (h.0 as isize, ctx.pixels_per_point(), ctx.clone());
+            std::thread::spawn(move || {
+                let t0 = Instant::now();
+                let got = crate::win::print_client(hwnd).map(|raw| {
+                    let (x, y) = (((full.left() * ppp).round().max(0.0) as u32).min(raw.width() - 1), ((full.top() * ppp).round().max(0.0) as u32).min(raw.height() - 1));
+                    let w = ((full.width() * ppp).round() as u32).clamp(1, raw.width() - x);
+                    let h = ((full.height() * ppp).round() as u32).clamp(1, raw.height() - y);
+                    let img = if (x, y, w, h) == (0, 0, raw.width(), raw.height()) { raw } else { image::imageops::crop_imm(&raw, x, y, w, h).to_image() };
+                    let grab_ms = t0.elapsed().as_millis();
+                    let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
+                    let b = soften(&img, BACKDROP_BLUR * ppp);
+                    let bi = egui::ColorImage::from_rgba_unmultiplied([b.width() as usize, b.height() as usize], b.as_raw());
+                    (img, ci, bi, (grab_ms, t0.elapsed().as_millis()))
+                });
+                let _ = tx.send(got);
+                c2.request_repaint();
+            });
+            rx
         });
+        let (parts, page) = self.chat_shot_views(&ctx, fast.is_none());
+        let rx = fast.is_none().then(|| Self::chat_shot_request_ui(&ctx));
         ctx.request_repaint();
         let tab = self.tabs.get(self.active).map(|t| t.id);
         let desk = self.desk.visible();
         self.chat.picker = Some(Picker {
-            ui_rx: Some(rx),
+            fast,
+            ui_rx: rx,
             ui_img: None,
             work: None,
             parts,
@@ -349,6 +398,61 @@ impl App {
             toolbox: None,
         });
         Ok(())
+    }
+
+    /// Cajas de las vistas web a la vista (página activa y bloc de notas) y la de la página («Página entera»). Con
+    /// `capture`, además pide la foto de cada una (camino lento); sin él, las cajas sirven para el rastro al cerrar.
+    fn chat_shot_views(&mut self, ctx: &egui::Context, capture: bool) -> (Vec<(Rect, Rc<RefCell<Option<Vec<u8>>>>)>, Option<Rect>) {
+        // Una vista quieta no pinta y `CapturePreview` espera a su siguiente fotograma (más de un segundo): una
+        // animación de dos fotogramas, invisible y sin tocar el DOM, lo provoca (ver `stuff/backdrop.rs`).
+        const NUDGE: &str = "document.documentElement.animate([{opacity:1},{opacity:.999}],{duration:40})";
+        let ppp = ctx.pixels_per_point();
+        let mut parts = Vec::new();
+        let mut page = None;
+        let web = self.chat.web_rect;
+        if !self.desk.visible() && self.notes_full_note().is_none() && web.is_positive() {
+            if let Some(w) = self.active_web() {
+                let slot = Rc::new(RefCell::new(None));
+                let ok = !capture || {
+                    let _ = w.view.evaluate_script(NUDGE);
+                    crate::mini::capture(w, slot.clone(), ctx.clone()).is_ok()
+                };
+                if ok {
+                    parts.push((web, slot));
+                    page = Some(web);
+                }
+            }
+        }
+        // El bloc de notas (panel y nota en pestaña) también es una vista web.
+        let full_note = self.notes_full_note().is_some();
+        for (h, shown) in [(self.notes.side.as_ref(), self.notes.open), (self.notes.full.as_ref(), full_note)] {
+            let Some(h) = h.filter(|h| shown && h.visible) else { continue };
+            let Some((r, _, _)) = &h.placed else { continue };
+            let rect = Rect::from_min_size(pos2(r[0] as f32 / ppp, r[1] as f32 / ppp), vec2(r[2] as f32 / ppp, r[3] as f32 / ppp));
+            let slot = Rc::new(RefCell::new(None));
+            let ok = !capture || {
+                let _ = h.view.evaluate_script(NUDGE);
+                crate::mini::capture_core(&h.view.webview(), slot.clone(), ctx.clone()).is_ok()
+            };
+            if ok {
+                parts.push((rect, slot));
+                if full_note && page.is_none() && rect.intersects(web) {
+                    page = Some(rect);
+                }
+            }
+        }
+        (parts, page)
+    }
+
+    /// Pide la foto de lo que pinta egui (camino lento).
+    fn chat_shot_request_ui(ctx: &egui::Context) -> Receiver<Arc<egui::ColorImage>> {
+        let (tx, rx) = channel();
+        let c2 = ctx.clone();
+        ctx.request_screenshot(move |img| {
+            let _ = tx.send(img);
+            c2.request_repaint();
+        });
+        rx
     }
 
     /// Herramienta de área (menú ☰ «Hacer captura», «+» del contexto, «Usar Visión» de «Preguntar»).
@@ -474,6 +578,33 @@ impl App {
 
     /// Recoge las fotos. Devuelve `false` si la herramienta se ha caído (sin foto de la interfaz).
     fn chat_shot_collect(&mut self, ctx: &egui::Context, pk: &mut Picker) -> bool {
+        if let Some(rx) = &pk.fast {
+            match rx.try_recv() {
+                Ok(Some((img, ci, bi, grab_ms))) => {
+                    pk.fast = None;
+                    pk.tex = Some(ctx.load_texture("surf-chat-shot-picker", ci, egui::TextureOptions::LINEAR));
+                    pk.blur = Some(ctx.load_texture("surf-chat-shot-picker-blur", bi, egui::TextureOptions::LINEAR));
+                    pk.img = Some(img);
+                    let ms = pk.started.elapsed().as_millis();
+                    self.mark(&format!("chat: foto de Visión lista en {ms} ms (ventana entera: foto {} ms, con desenfoque {} ms)", grab_ms.0, grab_ms.1));
+                    return true;
+                }
+                Err(TryRecvError::Empty) => {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(4));
+                    return true;
+                }
+                Ok(None) | Err(TryRecvError::Disconnected) => {
+                    // Sin foto de la ventana (p. ej. fuera de pantalla): las de egui y las vistas web, como antes.
+                    self.mark("chat: foto rápida de Visión fallida; se compone la de egui y las vistas web");
+                    pk.fast = None;
+                    let (parts, _) = self.chat_shot_views(ctx, true);
+                    pk.parts = parts;
+                    pk.ui_rx = Some(Self::chat_shot_request_ui(ctx));
+                    ctx.request_repaint();
+                    return true;
+                }
+            }
+        }
         if let Some(rx) = &pk.ui_rx {
             match rx.try_recv() {
                 Ok(img) => {
@@ -543,7 +674,7 @@ impl App {
             let img = compose(&raw, &got, scale);
             let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
             // Desenfoque del telón en píxeles de la foto.
-            let b = image::imageops::fast_blur(&img, BACKDROP_BLUR * scale);
+            let b = soften(&img, BACKDROP_BLUR * scale);
             let bi = egui::ColorImage::from_rgba_unmultiplied([b.width() as usize, b.height() as usize], b.as_raw());
             let _ = tx.send((img, ci, bi, got.len(), missing));
             c2.request_repaint();
@@ -595,7 +726,7 @@ impl App {
             return;
         }
         // Hasta que llega la foto de la interfaz no se pinta nada (si no, saldría en ella).
-        if pk.ui_img.is_none() {
+        if pk.tex.is_none() && (pk.fast.is_some() || pk.ui_img.is_none()) {
             // wgpu solo entrega la foto (`map_async`) al pintar otro fotograma: sin repintar, llegaba con el siguiente
             // parpadeo del cursor (~0,5 s) y entretanto la barra de comandos se quedaba a medio aparecer.
             ctx.request_repaint();

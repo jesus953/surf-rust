@@ -1,6 +1,6 @@
 [package]
 name = "surf"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Surf alpha, copia nativa en Rust"
 
@@ -72,6 +72,8 @@ features = [
     "Win32_UI_Shell_Common",
     # Idioma del motor web al precrear su entorno (`life::startup::prewarm`), igual que wry.
     "Win32_Globalization",
+    # Visión: foto de la ventana entera al instante (`win::print_client`).
+    "Win32_Storage_Xps",
 ]
 
 [profile.dev]

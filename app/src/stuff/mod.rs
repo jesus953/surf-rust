@@ -165,6 +165,11 @@ pub struct Stuff {
     pub folder_tex: Option<egui::TextureHandle>,
     pub aspect: HashMap<String, Option<f32>>,
     pub drag: Option<Drag>,
+    /// Arrastre de una tarjeta de la pila del pie de la barra lateral (se suelta en el escritorio).
+    pub stack_drag: Option<Drag>,
+    /// Caja de la barra lateral si la pila se ha pintado en este fotograma (la barra asomada se esconde al sacar la
+    /// tarjeta: el arrastre sigue en `stuff_stack_drag_update`).
+    pub stack_side: Option<egui::Rect>,
     /// Tamaño elegido con los tiradores (si no, el de Surf: 90 % del alto, ancho hasta 2000).
     pub size: Option<egui::Vec2>,
     pub resizing: Option<(u8, egui::Pos2, egui::Vec2)>,
@@ -226,6 +231,8 @@ impl Stuff {
             folder_tex: None,
             aspect: HashMap::new(),
             drag: None,
+            stack_drag: None,
+            stack_side: None,
             size: None,
             resizing: None,
             shot: backdrop::PageShot::default(),

@@ -155,6 +155,7 @@ impl App {
     /// `self.overlays.clear()`.
     pub(crate) fn stuff_show(&mut self, ctx: &egui::Context, full: Rect, web: Rect) {
         self.stuff_frame(ctx);
+        self.stuff_stack_drag_update(ctx);
         self.stuff_shot_poll(ctx, web);
         if self.stuff.open && self.stuff.shot.waiting() {
             // Esperando la foto de la página (unas decenas de ms): la página sigue como estaba y la animación de
@@ -1474,15 +1475,7 @@ impl App {
             dr.active = true;
         }
         if dr.active {
-            // Fantasma: una pastilla con el número de elementos.
-            let p = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("stuff-drag-ghost")));
-            let label = if dr.ids.len() == 1 { tr("1 elemento").to_owned() } else { format!("{} {}", dr.ids.len(), tr("elementos")) };
-            let g = crate::kit::text(ui.ctx(), &label, theme::ui(13.0, 500), Color32::WHITE, 0.0, None);
-            let r = Rect::from_min_size(dr.pos + vec2(12.0, 12.0), g.size() + vec2(20.0, 12.0));
-            p.rect_filled(r, 8.0, Color32::from_rgba_unmultiplied(2, 132, 199, 230));
-            p.galley(r.min + vec2(10.0, 6.0), g, Color32::WHITE);
-            ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
-            ui.ctx().request_repaint();
+            Self::stuff_drag_ghost(ui.ctx(), &dr);
         }
         if released || !down {
             if dr.active && !d.contains(dr.pos) {
@@ -1491,6 +1484,18 @@ impl App {
             return;
         }
         self.stuff.drag = Some(dr);
+    }
+
+    /// Fantasma del arrastre: una pastilla con el número de elementos junto al ratón.
+    pub(super) fn stuff_drag_ghost(ctx: &egui::Context, dr: &Drag) {
+        let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("stuff-drag-ghost")));
+        let label = if dr.ids.len() == 1 { tr("1 elemento").to_owned() } else { format!("{} {}", dr.ids.len(), tr("elementos")) };
+        let g = crate::kit::text(ctx, &label, theme::ui(13.0, 500), Color32::WHITE, 0.0, None);
+        let r = Rect::from_min_size(dr.pos + vec2(12.0, 12.0), g.size() + vec2(20.0, 12.0));
+        p.rect_filled(r, 8.0, Color32::from_rgba_unmultiplied(2, 132, 199, 230));
+        p.galley(r.min + vec2(10.0, 6.0), g, Color32::WHITE);
+        ctx.set_cursor_icon(CursorIcon::Grabbing);
+        ctx.request_repaint();
     }
 
     /// Soltar fuera del cajón: sobre la barra lateral → se abren como pestañas; sobre el escritorio → tarjetas.
