@@ -198,7 +198,8 @@ impl App {
     pub(crate) fn ctx_label(&self) -> (String, String) {
         match self.scopes.active().and_then(|id| self.scopes.space(id)) {
             Some(s) => (s.emoji.clone(), s.name.clone()),
-            None if self.scopes.spaces.is_empty() => (self.settings.context_emoji.clone(), self.settings.context_name.clone()),
+            // El nombre por defecto («Inicio») va en el idioma de la app; uno puesto por el usuario, tal cual.
+            None if self.scopes.spaces.is_empty() => (self.settings.context_emoji.clone(), if self.settings.context_name == "Inicio" { crate::i18n::tr("Inicio").to_owned() } else { self.settings.context_name.clone() }),
             None => (String::new(), tr("Cambiar de contexto").to_owned()),
         }
     }

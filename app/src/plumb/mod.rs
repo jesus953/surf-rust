@@ -45,6 +45,8 @@ pub enum Ev {
     Selection(String),
     /// Terminó una navegación (para los webviews ocultos de descarga).
     Loaded,
+    /// La navegación principal falló (`COREWEBVIEW2_WEB_ERROR_STATUS`): página de error propia (life/ui.rs).
+    LoadFailed(i32),
     /// Dirección del elemento multimedia bajo el ratón (JSON), para el menú abierto con esa marca.
     MenuSrc(u64, String),
 }
@@ -63,6 +65,7 @@ impl std::fmt::Debug for Ev {
             Ev::FindActive(_) => "FindActive",
             Ev::Selection(_) => "Selection",
             Ev::Loaded => "Loaded",
+            Ev::LoadFailed(_) => "LoadFailed",
             Ev::MenuSrc(..) => "MenuSrc",
         };
         write!(f, "plumb::Ev::{name}")

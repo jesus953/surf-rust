@@ -144,7 +144,7 @@ pub fn resource_card(store: Option<&Store>, id: &str) -> CardData {
     if item.resource_type == rt::NOTE {
         c.kind = CardKind::Note;
         c.text = store.note_text(&item.id).unwrap_or_default().trim().to_owned();
-        c.source_text = "Nota".into();
+        c.source_text = crate::i18n::tr("Nota").into();
         return c;
     }
     if item.kind == Kind::Link {

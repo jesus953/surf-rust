@@ -238,7 +238,12 @@ impl Desktop {
             self.scope = if active.is_empty() { "$$default".into() } else { active };
         }
         self.state = Some(state);
-        self.store = Store::open(&self.profile).ok().or_else(|| std::env::var_os("SURF_STORE_PROFILE").and_then(|p| Store::open_read_only(Path::new(&p)).ok()));
+        // En un perfil recién creado aún no hay almacén: se crea (si no, lo soltado en el escritorio se perdía hasta
+        // reiniciar).
+        self.store = Store::open(&self.profile)
+            .ok()
+            .or_else(|| std::env::var_os("SURF_STORE_PROFILE").and_then(|p| Store::open_read_only(Path::new(&p)).ok()))
+            .or_else(|| Store::open_or_create(&self.profile).ok());
     }
 
     /// Cajas de las tarjetas del escritorio a la vista si su `#homescreen` fuera `area` (miniatura del emergente del

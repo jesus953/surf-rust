@@ -260,6 +260,16 @@ impl App {
                     }
                 }
             }
+            Ev::LoadFailed(st) => {
+                self.mark(&format!("página: error de carga {st} en #{id}"));
+                // Cancelada (otra navegación) o cortada (descargas, y la carga interna de la página de error que sigue
+                // a cada fallo): sin página de error. Sin respuesta y estado desconocido = no se pudo conectar.
+                if [9, 14].contains(&st) || (st >= 1000 && self.life.tabs.get(&id).is_some_and(|l| l.load_error.is_some())) {
+                    return;
+                }
+                self.life.tab(id).load_error = Some(st);
+                ctx.request_repaint();
+            }
             Ev::Loaded => {
                 // Webview oculto de descarga que acabó MOSTRANDO algo: se vuelve a pedir como archivo.
                 let Some(f) = self.plumb.fetchers.get(&id).filter(|f| !f.started) else { return };

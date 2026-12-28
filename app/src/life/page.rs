@@ -181,7 +181,7 @@ pub fn forget(id: TabId) {
     YT_IDS.with(|m| m.borrow_mut().remove(&id));
 }
 
-fn exec(wv: &ICoreWebView2, js: &str, done: impl FnOnce(String) + 'static) {
+pub(crate) fn exec(wv: &ICoreWebView2, js: &str, done: impl FnOnce(String) + 'static) {
     let mut done = Some(done);
     let handler = ExecuteScriptCompletedHandler::create(Box::new(move |res, out| {
         if let (Ok(()), Some(f)) = (res, done.take()) {

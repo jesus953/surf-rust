@@ -601,6 +601,9 @@ impl App {
                     }
                 }
                 WebEvent::LoadStart(id) => {
+                    if let Some(l) = self.life.tabs.get_mut(&id) {
+                        l.load_error = None;
+                    }
                     if let Some(i) = self.tab_index(id) {
                         self.tabs[i].loading = true;
                     }

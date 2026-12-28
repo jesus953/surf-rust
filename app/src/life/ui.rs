@@ -14,6 +14,8 @@ use super::page::Failure;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CrashChoice {
     Reload,
+    /// Página de error de carga: volver a pedir la misma dirección.
+    Retry,
     Wait,
     Close,
 }
@@ -119,6 +121,12 @@ impl App {
             self.life_crash_page(ctx, web, id, f);
             return;
         }
+        let load_error = self.life.tabs.get(&id).and_then(|l| l.load_error);
+        if let (Some(st), Some(_)) = (load_error, t.web.as_ref()) {
+            let (title, text, code) = load_error_texts(st);
+            self.life_error_page(ctx, web, id, title, text, code, &[(tr("Recargar página"), CrashChoice::Retry, true)]);
+            return;
+        }
         if t.loading && t.web.is_some() && !self.fullscreen_web {
             let time = ctx.input(|i| i.time);
             let (r, e) = pill_rect(web, time);
@@ -134,12 +142,23 @@ impl App {
     /// Página de error en la zona web (estilo de la página de error de Surf: icono de aviso, título, texto, URL,
     /// código y botones). Bloqueo: «Cerrar página» / «Recargar página». Sin respuesta: «Esperar» / «Recargar página».
     fn life_crash_page(&mut self, ctx: &egui::Context, web: Rect, id: TabId, f: Failure) {
+        let (title, text, code) = match f {
+            Failure::Unresponsive => (tr("La página web no responde"), tr("La página web no responde. ¿Quieres esperar o recargarla?"), "RENDER_PROCESS_UNRESPONSIVE (2)".to_owned()),
+            _ => (tr("No se ha podido cargar la web"), tr("La página web se ha bloqueado. ¿Quieres cerrarla o recargarla?"), "RENDER_PROCESS_EXITED (1)".to_owned()),
+        };
+        let buttons: [(&str, CrashChoice, bool); 2] = if f == Failure::Unresponsive {
+            [(tr("Esperar"), CrashChoice::Wait, false), (tr("Recargar página"), CrashChoice::Reload, true)]
+        } else {
+            [(tr("Cerrar página"), CrashChoice::Close, false), (tr("Recargar página"), CrashChoice::Reload, true)]
+        };
+        self.life_error_page(ctx, web, id, title, text, code, &buttons);
+    }
+
+    /// Página de error de Surf en la zona web: icono, título, texto, dirección, código y botones.
+    #[allow(clippy::too_many_arguments)]
+    fn life_error_page(&mut self, ctx: &egui::Context, web: Rect, id: TabId, title: &str, text: &str, code: String, buttons: &[(&str, CrashChoice, bool)]) {
         let dark = self.settings.dark;
         let (bg, fg) = if dark { (Color32::from_rgb(0x17, 0x17, 0x17), Color32::from_rgb(0xf5, 0xf5, 0xf5)) } else { (Color32::WHITE, Color32::from_rgb(0x17, 0x17, 0x17)) };
-        let (title, text, code) = match f {
-            Failure::Unresponsive => (tr("La página web no responde"), tr("La página web no responde. ¿Quieres esperar o recargarla?"), "RENDER_PROCESS_UNRESPONSIVE"),
-            _ => (tr("No se ha podido cargar la web"), tr("La página web se ha bloqueado. ¿Quieres cerrarla o recargarla?"), "RENDER_PROCESS_EXITED"),
-        };
         let url = self.tabs.iter().find(|t| t.id == id).map(|t| t.url.clone()).unwrap_or_default();
         // Sin respuesta, el webview sigue ahí: la página de error va encima, en un hueco del tamaño de la zona web.
         let mut choice = None;
@@ -164,16 +183,11 @@ impl App {
             let g = if g.size().x > w { p.layout(url.chars().take(120).collect(), uifont(15.4, 400), link, w) } else { g };
             p.galley(pos2(x, y), g.clone(), link);
             y += g.size().y + 28.0;
-            let g = p.layout_no_wrap(format!("{code} ({})", if f == Failure::Unresponsive { 2 } else { 1 }), FontId::monospace(15.4), fg.gamma_multiply(0.5));
+            let g = p.layout_no_wrap(code.clone(), FontId::monospace(15.4), fg.gamma_multiply(0.5));
             p.galley(pos2(x, y), g.clone(), fg);
             y += g.size().y + 28.0;
             let mut bx = x;
-            let buttons: [(&str, CrashChoice, bool); 2] = if f == Failure::Unresponsive {
-                [(tr("Esperar"), CrashChoice::Wait, false), (tr("Recargar página"), CrashChoice::Reload, true)]
-            } else {
-                [(tr("Cerrar página"), CrashChoice::Close, false), (tr("Recargar página"), CrashChoice::Reload, true)]
-            };
-            for (k, (label, c, primary)) in buttons.into_iter().enumerate() {
+            for (k, &(label, c, primary)) in buttons.iter().enumerate() {
                 let g = p.layout_no_wrap(label.to_owned(), uifont(15.4, 500), Color32::WHITE);
                 let r = Rect::from_min_size(pos2(bx, y), vec2(g.size().x + 28.0, g.size().y + 14.0));
                 let resp = ui.interact(r, ui.scope_id().with(("btn", k)), Sense::click());
@@ -211,4 +225,39 @@ impl App {
     pub(crate) fn life_muted(&self, id: TabId) -> bool {
         self.life.tabs.get(&id).is_some_and(|l| l.muted)
     }
+}
+
+/// Título, texto y código de la página de error de carga (tabla de Surf por código de red de Chromium; lo que no está
+/// en ella, «No se ha podido cargar la web»).
+fn load_error_texts(st: i32) -> (&'static str, &'static str, String) {
+    use crate::i18n::en;
+    let generic = en("An error occurred while trying to load the page.");
+    if st >= 1000 {
+        let code = st - 1000;
+        let title = match code {
+            404 => "Not Found",
+            500 => "Internal Server Error",
+            _ => "Failed to load website",
+        };
+        return (en(title), generic, format!("HTTP_ERROR ({code})"));
+    }
+    let (title, name, n) = match st {
+        13 => ("Name Not Resolved", "NAME_NOT_RESOLVED", -105),
+        11 => ("Internet Disconnected", "INTERNET_DISCONNECTED", -106),
+        7 => ("Connection Timed Out", "CONNECTION_TIMED_OUT", -118),
+        10 => ("Connection Reset", "CONNECTION_RESET", -101),
+        12 => ("Website Refused to Connect", "CONNECTION_REFUSED", -102),
+        6 => ("Address Unreachable", "ADDRESS_UNREACHABLE", -109),
+        15 => ("Too Many Redirects", "TOO_MANY_REDIRECTS", -310),
+        1 => ("Failed to load website", "CERT_COMMON_NAME_INVALID", -200),
+        2 => ("Failed to load website", "CERT_DATE_INVALID", -201),
+        3 => ("Failed to load website", "BAD_SSL_CLIENT_AUTH_CERT", -117),
+        4 => ("Failed to load website", "CERT_REVOKED", -206),
+        5 => ("Failed to load website", "CERT_INVALID", -207),
+        8 => ("Failed to load website", "INVALID_HTTP_RESPONSE", -370),
+        0 => ("Website Refused to Connect", "CONNECTION_REFUSED", -102),
+        _ => ("Failed to load website", "UNEXPECTED", -9),
+    };
+    let text = if st == 11 { en("Connection issue detected. Please check your internet connection and try again.") } else { generic };
+    (en(title), text, format!("{name} ({n})"))
 }

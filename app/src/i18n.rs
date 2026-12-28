@@ -130,6 +130,8 @@ static TABLE: &[(&str, &str, &str)] = &[
     ("cmdbar.open_tabs", "Pestañas abiertas", "Open Tabs"),
     ("cmdbar.open", "Abrir", "Open"),
     ("find.placeholder", "Buscar en la página", "find in page"),
+    ("desk.note", "Nota", "Note"),
+    ("ctx.home", "Inicio", "Home"),
     ("popup.blocked", "Ventana emergente bloqueada", "Pop-up blocked"),
     ("page.local-link", "Una página web no puede abrir archivos de tu equipo", "A web page cannot open files on your computer"),
     ("session.unsaved", "No se puede guardar la sesión en el disco", "The session cannot be saved to disk"),

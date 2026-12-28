@@ -344,6 +344,10 @@ unsafe fn hook_events(view: &WebView, id: TabId, push: impl Fn(WebEvent) + Clone
     if let Ok(s) = wv.Settings().and_then(|s| s.cast::<ICoreWebView2Settings8>()) {
         let _ = s.SetIsReputationCheckingRequired(false);
     }
+    // Sin la página de error de Edge (con su logo): la de Surf se pinta encima (life/ui.rs).
+    if let Ok(s) = wv.Settings() {
+        let _ = s.SetIsBuiltInErrorPageEnabled(false);
+    }
 
     wv.add_NewWindowRequested(
         &NewWindowRequestedEventHandler::create(Box::new(move |_, args| {

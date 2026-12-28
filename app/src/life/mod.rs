@@ -64,6 +64,8 @@ pub struct TabLife {
     pub discard_reason: String,
     /// Página colgada o bloqueada: se enseña la página de error en lugar del webview.
     pub crash: Option<page::Failure>,
+    /// La última navegación falló (estado de WebView2): página de error de carga hasta la siguiente navegación.
+    pub load_error: Option<i32>,
     /// «Esperar» en una página que no responde: no volver a preguntar hasta este instante.
     pub wait_until: Option<Instant>,
     /// ¿Conserva la página `window.opener`? `None` = aún no se sabe.
@@ -335,6 +337,12 @@ impl App {
                     self.tabs[i].web = None;
                 }
                 self.placed = None;
+            }
+            ui::CrashChoice::Retry => {
+                tl.load_error = None;
+                if let Some(w) = &self.tabs[i].web {
+                    w.reload();
+                }
             }
             ui::CrashChoice::Wait => {
                 self.life.tab(id).wait_until = Some(Instant::now() + Duration::from_secs(15));
