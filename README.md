@@ -41,7 +41,7 @@ La versión para Linux está pendiente.
 1. Descarga `Surf-Rust-<versión>-setup.exe` de la sección **Releases** y comprueba su SHA-256 con el de
    `SHA256SUMS.txt`:
    ```powershell
-   Get-FileHash .\Surf-Rust-0.1.0-setup.exe -Algorithm SHA256
+   Get-FileHash .\Surf-Rust-0.1.1-setup.exe -Algorithm SHA256
    ```
 2. Ejecútalo. Se instala solo para tu usuario (sin permisos de administrador) en
    `%LOCALAPPDATA%\Programs\Surf Rust`.
@@ -138,7 +138,7 @@ A Linux version is pending.
 
 1. Download `Surf-Rust-<version>-setup.exe` from **Releases** and check its SHA-256 against `SHA256SUMS.txt`:
    ```powershell
-   Get-FileHash .\Surf-Rust-0.1.0-setup.exe -Algorithm SHA256
+   Get-FileHash .\Surf-Rust-0.1.1-setup.exe -Algorithm SHA256
    ```
 2. Run it. It installs for your user only (no admin rights) into `%LOCALAPPDATA%\Programs\Surf Rust`.
 
