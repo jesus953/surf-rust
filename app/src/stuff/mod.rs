@@ -170,6 +170,8 @@ pub struct Stuff {
     /// Caja de la barra lateral si la pila se ha pintado en este fotograma (la barra asomada se esconde al sacar la
     /// tarjeta: el arrastre sigue en `stuff_stack_drag_update`).
     pub stack_side: Option<egui::Rect>,
+    /// Tarjeta arrastrada desde la pila y dónde se cogió dentro de ella (para pintarla bajo el ratón).
+    pub stack_drag_card: Option<(CardData, egui::Vec2)>,
     /// Tamaño elegido con los tiradores (si no, el de Surf: 90 % del alto, ancho hasta 2000).
     pub size: Option<egui::Vec2>,
     pub resizing: Option<(u8, egui::Pos2, egui::Vec2)>,
@@ -233,6 +235,7 @@ impl Stuff {
             drag: None,
             stack_drag: None,
             stack_side: None,
+            stack_drag_card: None,
             size: None,
             resizing: None,
             shot: backdrop::PageShot::default(),

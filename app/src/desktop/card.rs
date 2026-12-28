@@ -185,7 +185,9 @@ pub struct CardPaint<'a> {
 
 /// Pinta una tarjeta completa. Devuelve `true` si alguna imagen sigue cargando.
 pub fn paint_card(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint) -> bool {
-    let r = c.rect;
+    // En píxeles enteros (sin giro): con la caja a medio píxel, el filo blanco de 1 px entre el marco y la imagen se
+    // repartía entre dos filas y la imagen lo tapaba (en las de enlace con cabecera oscura, la línea de arriba salía negra).
+    let r = if pen.xf.rotated() { c.rect } else { snap(c.rect, pen.p.ctx().pixels_per_point()) };
     let look = c.look;
     let article = r.shrink(1.0);
     let inner = article.shrink(1.0);
@@ -224,6 +226,12 @@ pub fn paint_card(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint
         pen.stroke_rr(article.expand(1.0), ARTICLE_RADIUS + 1.0, 2.0, col);
     }
     loading
+}
+
+/// La caja con sus bordes en píxeles físicos enteros.
+fn snap(r: Rect, ppp: f32) -> Rect {
+    let f = |v: f32| (v * ppp).round() / ppp;
+    Rect::from_min_max(pos2(f(r.left()), f(r.top())), pos2(f(r.right()), f(r.bottom())))
 }
 
 pub fn src_key(src: &MediaSrc) -> String {

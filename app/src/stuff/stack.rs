@@ -109,9 +109,10 @@ impl App {
         self.stuff.stack_side = Some(side);
         if resp.drag_started_by(egui::PointerButton::Primary) {
             let at = ctx.input(|i| i.pointer.press_origin()).or(resp.interact_pointer_pos()).unwrap_or(resp.rect.center());
-            let hit = rects.iter().filter(|(_, r)| r.contains(at)).map(|(i, _)| *i).min();
-            let id = hit.or((!rects.is_empty()).then_some(0)).and_then(|i| self.stuff.stack.get(i)).and_then(|d| d.resource_id.clone());
-            self.stuff.stack_drag = id.map(|id| super::Drag { ids: vec![id], start: at, pos: at, active: false });
+            let hit = rects.iter().filter(|(_, r)| r.contains(at)).min_by_key(|(i, _)| *i).copied().or(rects.iter().find(|(i, _)| *i == 0).copied());
+            let card = hit.and_then(|(i, r)| self.stuff.stack.get(i).map(|d| (d.clone(), at - r.min)));
+            self.stuff.stack_drag = card.as_ref().and_then(|(d, _)| d.resource_id.clone()).map(|id| super::Drag { ids: vec![id], start: at, pos: at, active: false });
+            self.stuff.stack_drag_card = card;
         }
     }
 
@@ -128,12 +129,13 @@ impl App {
             dr.active = true;
         }
         if dr.active {
-            Self::stuff_drag_ghost(ctx, &dr);
+            self.stuff_stack_drag_preview(ctx, dr.pos);
         }
         if down {
             self.stuff.stack_drag = Some(dr);
             return;
         }
+        self.stuff.stack_drag_card = None;
         let over_side = side.is_some_and(|r| r.contains(dr.pos));
         if dr.active && self.desk.visible() && !over_side {
             for id in &dr.ids {
@@ -142,6 +144,20 @@ impl App {
             self.kit.toasts.success(crate::i18n::tr("Añadido al escritorio"));
             self.mark("mis cosas: tarjeta de la pila soltada en el escritorio");
         }
+    }
+
+    /// Miniatura de la tarjeta bajo el ratón mientras se arrastra (Surf: la imagen de arrastre del navegador, la
+    /// tarjeta de la pila semitransparente, cogida por donde se pulsó). Encima de todo, salvo de las vistas web.
+    fn stuff_stack_drag_preview(&mut self, ctx: &egui::Context, pos: Pos2) {
+        let Some((d, off)) = self.stuff.stack_drag_card.clone() else { return };
+        let r = Rect::from_min_size(pos - off, CARD);
+        let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("stuff-stack-drag-preview")));
+        let pen = Pen { p: &p, xf: Xf { center: r.center(), angle: 0.0, alpha: 0.75 } };
+        let mut media = self.stuff.stack_media.take();
+        self.stuff_stack_card(ctx, &pen, media.as_mut(), &d, r, 1.0);
+        self.stuff.stack_media = media;
+        ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
+        ctx.request_repaint();
     }
 
     /// Archivos soltados encima de la pila: se guardan.
