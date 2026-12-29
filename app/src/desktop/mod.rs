@@ -142,6 +142,18 @@ pub struct Desktop {
     band: Option<(Pos2, std::collections::HashSet<String>)>,
     /// Lo último que se quitó del escritorio (en qué escritorio y las tarjetas tal cual), para Ctrl+Z.
     undo: Option<(String, Vec<DesktopItem>)>,
+    /// Título que se está renombrando (doble clic en él, como Surf): tarjeta, recurso, texto, caja, primer fotograma.
+    title_edit: Option<TitleEdit>,
+    /// Clic en un título: se abre la tarjeta si no llega el segundo clic del doble clic (tarjeta, teclas, cuándo).
+    title_click: Option<(String, egui::Modifiers, Instant)>,
+}
+
+struct TitleEdit {
+    item: String,
+    resource: String,
+    text: String,
+    rect: Rect,
+    first: bool,
 }
 
 /// Ruta del JSON de escritorios y pestañas en el perfil de la aplicación (misma disposición que exporta Surf).
@@ -172,6 +184,8 @@ impl Desktop {
             selected: Default::default(),
             band: None,
             undo: None,
+            title_edit: None,
+            title_click: None,
         }
     }
 
@@ -550,6 +564,9 @@ impl Desktop {
         let mut toggle: Option<String> = None;
         let mut rects: Vec<(String, Rect)> = Vec::with_capacity(items.len());
         let group_ids: Vec<String> = self.drag.as_ref().map(|d| d.group.iter().map(|g| g.0.clone()).collect()).unwrap_or_default();
+        let double_delay = ctx.options(|o| o.input_options.max_double_click_delay);
+        let mut start_edit: Option<(String, String, String, Rect)> = None;
+        let editing_id = self.title_edit.as_ref().map(|e| e.item.clone());
 
         for &i in &order {
             let it = &items[i];
@@ -566,7 +583,16 @@ impl Desktop {
             let Some(data) = self.cards.get(&it.id) else { continue };
             let pen = Pen { p: &painter, xf: Xf::none(if dragging_this { 0.4 } else { 1.0 }) };
             let paint = CardPaint { rect, data, look: CardLook { dark: look.dark }, hover: if dragging_this { 0.0 } else { hover_t } };
-            loading |= card::paint_card(&pen, icons, &mut media, &paint);
+            let (l, title_rect) = card::paint_card(&pen, icons, &mut media, &paint);
+            loading |= l;
+            // Doble clic en el título: renombrar (Surf: el `h1` pasa a `contenteditable`).
+            let on_title = |q: Option<Pos2>| title_rect.zip(q).is_some_and(|(t, q)| t.expand2(vec2(2.0, 3.0)).contains(q));
+            if !modal && resp.double_clicked() && on_title(resp.interact_pointer_pos()) {
+                if let (Some(t), Some(rid)) = (title_rect, data.resource_id.clone()) {
+                    start_edit = Some((it.id.clone(), rid, data.title.clone(), t));
+                }
+            }
+            let editing_this = editing_id.as_deref() == Some(it.id.as_str());
             if self.selected.contains(&it.id) {
                 // Seleccionada: el mismo anillo que en Mis cosas (`outline: 3px solid rgba(0,123,255,.4)`).
                 card::paint_selected(&painter, rect, if dragging_this { 0.4 } else { 1.0 });
@@ -584,6 +610,9 @@ impl Desktop {
             if modal {
                 continue;
             }
+            if editing_this || start_edit.as_ref().is_some_and(|s| s.0 == it.id) {
+                continue;
+            }
             if hresp.drag_started() {
                 resize_start = Some(it.id.clone());
             } else if resp.drag_started_by(egui::PointerButton::Primary) {
@@ -595,6 +624,10 @@ impl Desktop {
                 // Con algo ya seleccionado, Ctrl/Mayús + clic añade o quita la tarjeta. Sin selección mandan los atajos
                 // de Surf: Ctrl abre en segundo plano y Mayús en el mininavegador.
                 toggle = Some(it.id.clone());
+            } else if resp.clicked() && on_title(resp.interact_pointer_pos()) && !(mods.command || mods.shift || mods.alt) {
+                // En el título, el clic espera por si es un doble clic (renombrar) antes de abrir la tarjeta.
+                self.title_click = Some((it.id.clone(), mods, Instant::now()));
+                bump = Some(it.id.clone());
             } else if resp.clicked() {
                 clicked = Some((it.id.clone(), mods, false));
                 bump = Some(it.id.clone());
@@ -611,6 +644,24 @@ impl Desktop {
         if loading {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
+        if let Some((item, resource, text, rect)) = start_edit {
+            self.title_click = None;
+            self.title_edit = Some(TitleEdit { item, resource, text, rect, first: true });
+        }
+        // Clic en un título sin segundo clic a tiempo: se abre la tarjeta como cualquier clic.
+        if let Some((id, m, at)) = self.title_click.clone() {
+            if self.title_edit.is_some() {
+                self.title_click = None;
+            } else if at.elapsed().as_secs_f64() >= double_delay {
+                self.title_click = None;
+                if clicked.is_none() {
+                    clicked = Some((id, m, false));
+                }
+            } else {
+                ctx.request_repaint_after(Duration::from_secs_f64(double_delay) - at.elapsed());
+            }
+        }
+        self.title_edit_ui(ui, &ctx, look.dark);
 
         // Empezar a arrastrar / redimensionar.
         if let Some(id) = resize_start {
@@ -852,6 +903,49 @@ impl Desktop {
                 self.events.push(ev);
             }
         }
+    }
+
+    /// Renombrar el título de una tarjeta en el sitio: campo con la letra del título sobre el fondo de la tarjeta.
+    /// Intro o clic fuera guardan (el nombre del recurso en Mis cosas, el mismo que «Editar título»); Escape cancela.
+    fn title_edit_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, dark: bool) {
+        let Some(mut e) = self.title_edit.take() else { return };
+        let bg = if dark { Color32::from_rgb(30, 33, 40) } else { Color32::WHITE };
+        let fg = if dark { Color32::WHITE } else { Color32::from_rgb(3, 7, 18) };
+        let r = e.rect.expand2(vec2(4.0, 3.0));
+        ui.painter().rect_filled(r, 5.0, bg);
+        ui.painter().rect_stroke(r, 5.0, egui::Stroke::new(1.0, Color32::from_rgba_unmultiplied(36, 151, 233, 160)), egui::StrokeKind::Outside);
+        let id = Id::unique(("desk-title-edit", &e.item));
+        let te = egui::TextEdit::singleline(&mut e.text).id(id).frame(egui::Frame::NONE).font(crate::theme::snpro(card::TITLE_SIZE)).text_color(fg).hint_text(crate::i18n::tr("Sin título")).desired_width(e.rect.width());
+        let resp = ui.put(e.rect, te);
+        if std::mem::take(&mut e.first) {
+            resp.request_focus();
+            // Todo seleccionado, como al empezar a renombrar en Surf.
+            if let Some(mut st) = egui::TextEdit::load_state(ctx, id) {
+                let n = e.text.chars().count();
+                st.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(n))));
+                st.store(ctx, id);
+            }
+            self.title_edit = Some(e);
+            return;
+        }
+        let (enter, esc) = ctx.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape)));
+        if esc {
+            return;
+        }
+        if enter || resp.lost_focus() {
+            let name = e.text.trim().to_owned();
+            if !name.is_empty() {
+                if let Some(store) = self.store.as_ref() {
+                    if store.rename_resource(&e.resource, &name).is_ok() {
+                        if let Some(c) = self.cards.get_mut(&e.item) {
+                            c.title = name;
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        self.title_edit = Some(e);
     }
 
     fn open_card(&mut self, item_id: &str, active: bool) {

@@ -21,7 +21,7 @@ pub const ARTICLE_RADIUS: f32 = 13.09;
 const FONT: f32 = 10.115;
 const PAD_X: f32 = 14.161;
 const GAP: f32 = 8.092;
-const TITLE_SIZE: f32 = 15.1725;
+pub(crate) const TITLE_SIZE: f32 = 15.1725;
 const TITLE_LH: f32 = 18.9656;
 const LH: f32 = 15.1725;
 
@@ -183,8 +183,9 @@ pub struct CardPaint<'a> {
     pub hover: f32,
 }
 
-/// Pinta una tarjeta completa. Devuelve `true` si alguna imagen sigue cargando.
-pub fn paint_card(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint) -> bool {
+/// Pinta una tarjeta completa. Devuelve si alguna imagen sigue cargando y la caja del título (si tiene, para
+/// renombrarlo con doble clic, como Surf).
+pub fn paint_card(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint) -> (bool, Option<Rect>) {
     // En píxeles enteros (sin giro): con la caja a medio píxel, el filo blanco de 1 px entre el marco y la imagen se
     // repartía entre dos filas y la imagen lo tapaba (en las de enlace con cabecera oscura, la línea de arriba salía negra).
     let r = if pen.xf.rotated() { c.rect } else { snap(c.rect, pen.p.ctx().pixels_per_point()) };
@@ -193,6 +194,7 @@ pub fn paint_card(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint
     let inner = article.shrink(1.0);
     let in_rad = ARTICLE_RADIUS - 1.0;
     let mut loading = false;
+    let mut title = None;
     if !pen.xf.rotated() {
         // Sombra suave del `article` (solo sin giro).
         let shadow = egui::epaint::Shadow { offset: [0, 2], blur: 5, spread: 0, color: Color32::from_rgba_unmultiplied(50, 50, 93, 10) };
@@ -212,8 +214,12 @@ pub fn paint_card(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint
                 }
             }
         }
-        CardKind::Link | CardKind::File => loading |= paint_compact(pen, icons, media, c, inner, in_rad, fg),
-        CardKind::Note => paint_note(pen, icons, c, inner, fg),
+        CardKind::Link | CardKind::File => {
+            let (l, t) = paint_compact(pen, icons, media, c, inner, in_rad, fg);
+            loading |= l;
+            title = t;
+        }
+        CardKind::Note => title = paint_note(pen, icons, c, inner, fg),
         CardKind::Context => paint_context(pen, c, inner, fg),
         CardKind::Missing | CardKind::Unknown => {}
     }
@@ -225,7 +231,7 @@ pub fn paint_card(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint
         let col = if look.dark { Color32::from_rgba_unmultiplied(250, 250, 250, (0.2 * 255.0 * c.hover) as u8) } else { Color32::from_rgba_unmultiplied(50, 50, 50, a) };
         pen.stroke_rr(article.expand(1.0), ARTICLE_RADIUS + 1.0, 2.0, col);
     }
-    loading
+    (loading, title)
 }
 
 /// La caja con sus bordes en píxeles físicos enteros.
@@ -242,7 +248,7 @@ pub fn src_key(src: &MediaSrc) -> String {
 }
 
 /// Enlace o archivo en vista compacta: imagen (o bloque de color del archivo) arriba, título, extracto y pie.
-fn paint_compact(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint, inner: Rect, in_rad: f32, fg: Color32) -> bool {
+fn paint_compact(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint, inner: Rect, in_rad: f32, fg: Color32) -> (bool, Option<Rect>) {
     let d = c.data;
     let mut loading = false;
     let text_w = inner.width() - 2.0 * PAD_X;
@@ -307,8 +313,10 @@ fn paint_compact(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint,
     }
     let x = inner.left() + PAD_X;
     let mut y = content_top.max(inner.top() + 4.0);
+    let mut title_rect = None;
     if let Some(g) = title {
         let h = g.size().y;
+        title_rect = Some(Rect::from_min_size(pos2(x, y), vec2(text_w, h)));
         pen.text(pos2(x, y), g, fg);
         y += h + 1.0 + 5.31 + 1.0115;
     }
@@ -317,19 +325,21 @@ fn paint_compact(pen: &Pen, icons: &mut Icons, media: &mut Media, c: &CardPaint,
             pen.text(pos2(x, y), g, fg.gamma_multiply(0.8));
         }
     }
-    loading
+    (loading, title_rect)
 }
 
 /// Nota: título (si tiene) y el texto, con el relleno de sección de Surf (1.4em / 1.2em).
-fn paint_note(pen: &Pen, icons: &mut Icons, c: &CardPaint, inner: Rect, fg: Color32) {
+fn paint_note(pen: &Pen, icons: &mut Icons, c: &CardPaint, inner: Rect, fg: Color32) -> Option<Rect> {
     let d = c.data;
     let pad_x = 1.4 * FONT;
     let pad_y = 1.2 * FONT;
     let w = inner.width() - 2.0 * pad_x;
     let mut y = inner.top() + pad_y;
     let meta_top = inner.bottom() - 12.138 - LH;
+    let mut title_rect = None;
     if !d.title.is_empty() {
         let g = galley(pen.p, &d.title, theme::snpro(TITLE_SIZE), fg, 0.03, TITLE_LH, w, 2);
+        title_rect = Some(Rect::from_min_size(pos2(inner.left() + pad_x, y), vec2(w, g.size().y)));
         let h = g.size().y;
         pen.text(pos2(inner.left() + pad_x, y), g, fg);
         y += h + 6.3;
@@ -344,6 +354,7 @@ fn paint_note(pen: &Pen, icons: &mut Icons, c: &CardPaint, inner: Rect, fg: Colo
     pen.icon(icons, "stuff-notes", fr, fg.gamma_multiply(0.7));
     let g = galley(pen.p, &d.source_text, theme::snpro(FONT), fg, 0.354, LH, w - fav - 5.0, 1);
     pen.text(pos2(inner.left() + PAD_X, meta_top), g, fg.gamma_multiply(0.7));
+    title_rect
 }
 
 /// Contexto: icono (emoji o par de colores) y nombre.

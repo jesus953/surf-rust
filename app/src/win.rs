@@ -85,6 +85,59 @@ pub fn print_client(hwnd: isize) -> Option<image::RgbaImage> {
     }
 }
 
+/// Vigilancia de los bordes de la ventana para la barra lateral oculta y la barra superior plegable. El aviso normal
+/// lo da un script de la página (`web::EDGE_JS`), pero con la página cargando, colgada o en blanco ese script no corre
+/// y las barras no salían. Un hilo mira el cursor cada 60 ms solo mientras `EDGE_WATCH` está encendido (alguna barra
+/// escondida) y Surf Rust está en primer plano; al tocar un borde lo apunta en `EDGE_HIT` y despierta a la interfaz.
+pub static EDGE_WATCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Borde tocado: 0 = ninguno, 1 = izquierdo, 2 = superior (lo recoge y borra la interfaz).
+pub static EDGE_HIT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+pub fn edge_watch(main: HWND, repaint: egui::Context) {
+    use std::sync::atomic::Ordering::Relaxed;
+    use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::Graphics::Gdi::ScreenToClient;
+    use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetCursorPos, GetForegroundWindow};
+    let main = main.0 as isize;
+    let _ = std::thread::Builder::new().name("surf-bordes".into()).spawn(move || {
+        let mut was = 0u8;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(60));
+            if !EDGE_WATCH.load(Relaxed) {
+                was = 0;
+                continue;
+            }
+            let h = HWND(main as *mut _);
+            // SAFETY: consultas de solo lectura sobre la ventana principal (si ya no existe, fallan y no pasa nada).
+            let now = unsafe {
+                if GetForegroundWindow() != h {
+                    0
+                } else {
+                    let mut pt = POINT::default();
+                    let mut rc = RECT::default();
+                    if GetCursorPos(&mut pt).is_err() || !ScreenToClient(h, &mut pt).as_bool() || GetClientRect(h, &mut rc).is_err() {
+                        0
+                    } else if pt.x < rc.left || pt.x >= rc.right || pt.y < rc.top || pt.y >= rc.bottom {
+                        0
+                    } else if pt.y <= 4 {
+                        2
+                    } else if pt.x <= 6 {
+                        1
+                    } else {
+                        0
+                    }
+                }
+            };
+            // Solo al llegar al borde (no mientras se queda ahí: la interfaz ya sigue el ratón por su cuenta).
+            if now != 0 && now != was {
+                EDGE_HIT.store(now, Relaxed);
+                repaint.request_repaint();
+            }
+            was = now;
+        }
+    });
+}
+
 /// Posición real del ratón en coordenadas del área cliente (píxeles), aunque esté sobre un webview o parado.
 pub fn cursor_in_client(hwnd: HWND) -> Option<(i32, i32)> {
     use windows::Win32::Foundation::POINT;

@@ -294,6 +294,7 @@ static TABLE: &[(&str, &str, &str)] = &[
     ("page.dialog.leave_text", "Es posible que no se guarden los cambios que hayas hecho.", "Changes you made may not be saved."),
     ("page.dialog.leave", "Salir", "Leave"),
     ("note.now", "ahora", "now"),
+    ("desk.untitled", "Sin título", "Untitled"),
     // Visión (`chat/shot.rs`): píldora de instrucciones sobre la página.
     ("vision.instructions", "Haz clic y arrastra para usar Visión", "Click and drag to use Vision"),
     ("vision.save", "Guardar", "Save"),

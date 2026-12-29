@@ -101,6 +101,8 @@ struct App {
     placed: Option<(TabId, [i32; 4], Vec<[i32; 5]>, i32)>,
     dirty_session: Option<Instant>,
     first_frame: bool,
+    /// La ventana estaba minimizada en el último fotograma (sus vistas web, ocultas: ver `window_minimized`).
+    was_minimized: bool,
     first_load_logged: bool,
     shot: Option<(PathBuf, Instant)>,
     fullscreen_web: bool,
@@ -312,6 +314,7 @@ impl App {
             placed: None,
             dirty_session: None,
             first_frame: true,
+            was_minimized: false,
             first_load_logged: false,
             shot,
             fullscreen_web: false,
@@ -486,6 +489,28 @@ impl App {
         self.placed = None;
         if let Some(w) = self.tab_index(id).and_then(|i| self.tabs[i].web.as_ref()) {
             let _ = w.view.evaluate_script("document.fullscreenElement&&document.exitFullscreen()");
+        }
+    }
+
+    /// Ventana minimizada: sus vistas web se ocultan, como recomienda WebView2 (dejan de pintar y sueltan memoria de la
+    /// GPU; el sonido, las descargas y el PiP siguen). Al volver, la pestaña se coloca y se enseña otra vez (las notas y
+    /// el mininavegador se enseñan solos en cada fotograma).
+    fn window_minimized(&mut self, ctx: &egui::Context, minimized: bool) {
+        if minimized {
+            for w in self.tabs.iter().filter_map(|t| t.web.as_ref()) {
+                w.show(false);
+            }
+            for h in [&mut self.notes.side, &mut self.notes.full].into_iter().flatten() {
+                h.show(false);
+            }
+            if let Some(w) = self.mini.id().and_then(|id| self.mini.web(id)) {
+                w.show(false);
+            }
+            self.mark("ventana minimizada: páginas ocultas");
+        } else {
+            self.placed = None;
+            ctx.request_repaint();
+            self.mark("ventana restaurada");
         }
     }
 
@@ -933,6 +958,11 @@ impl eframe::App for App {
         self.settings_logic(ctx);
         // Notificaciones de las webs: aquí y no en `ui`, que con la ventana minimizada no se llama.
         self.plumb_notes_logic(ctx);
+        let minimized = ctx.input(|i| i.viewport().minimized).unwrap_or(false);
+        if minimized != self.was_minimized {
+            self.was_minimized = minimized;
+            self.window_minimized(ctx, minimized);
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
@@ -943,6 +973,7 @@ impl eframe::App for App {
             if let Some(h) = self.main_hwnd {
                 win::round_window(h);
                 life::shutdown::watch(h, ctx.clone());
+                win::edge_watch(h, ctx.clone());
             }
             // Fondo del escritorio del contexto activo (ver `contexts/`).
             if let Some(path) = self.ctx_wallpaper_path() {
@@ -1035,6 +1066,13 @@ impl eframe::App for App {
         // Ratón: lo que ve egui o, mientras hay un panel superpuesto abierto, la posición real (el ratón puede estar
         // parado, o encima de la página, y entonces egui no recibe nada).
         let mut pointer = ctx.input(|i| i.pointer.latest_pos());
+        // Bordes tocados con la página sin responder (ver `win::edge_watch`); el hilo solo mira si hay barras escondidas.
+        win::EDGE_WATCH.store(self.test.is_none() && (self.sidebar_hidden || self.settings.collapsible_topbar), std::sync::atomic::Ordering::Relaxed);
+        match win::EDGE_HIT.swap(0, std::sync::atomic::Ordering::Relaxed) {
+            1 if self.sidebar_hidden => self.peek_until = Some(now + Duration::from_millis(900)),
+            2 if self.settings.collapsible_topbar => self.topbar_until = Some(now + Duration::from_millis(900)),
+            _ => {}
+        }
         if let Some(t) = &self.test {
             // En pruebas manda el ratón sintético, no el real.
             pointer = t.pointer.or(pointer);
