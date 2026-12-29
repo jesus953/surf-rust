@@ -931,6 +931,8 @@ impl eframe::App for App {
             self.notes.persist();
         }
         self.settings_logic(ctx);
+        // Notificaciones de las webs: aquí y no en `ui`, que con la ventana minimizada no se llama.
+        self.plumb_notes_logic(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {

@@ -216,6 +216,8 @@ impl App {
             Ev::DownloadStarting(args, deferral) => self.plumb_download_starting(id, args, deferral),
             Ev::DownloadChanged => self.plumb_poll_downloads(),
             Ev::Permission(args, deferral) => self.plumb_permission(id, args, deferral),
+            Ev::Notification(origin, notif) => self.plumb_notification(id, origin, notif),
+            Ev::NotificationClosed(n) => self.plumb_notification_closed(n),
             Ev::ScriptDialog(args, deferral) => {
                 self.mark("página: aviso de la página");
                 self.plumb.asks.push_back(Ask::Script { tab: id, args, deferral });

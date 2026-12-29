@@ -21,6 +21,7 @@ pub mod find;
 mod hook;
 pub mod menu;
 mod native_menu;
+mod notify;
 pub mod permissions;
 pub mod prompt;
 pub mod single;
@@ -37,6 +38,10 @@ pub enum Ev {
     Permission(ICoreWebView2PermissionRequestedEventArgs, ICoreWebView2Deferral),
     /// `alert`, `confirm`, `prompt` o el aviso de salir de la página (`beforeunload`): los pinta Surf Rust, no Edge.
     ScriptDialog(ICoreWebView2ScriptDialogOpeningEventArgs, ICoreWebView2Deferral),
+    /// Notificación de la web (`new Notification(…)`): la enseña Surf Rust (`notify.rs`), no Edge. (origen, notificación)
+    Notification(String, ICoreWebView2Notification),
+    /// La página cerró la suya (`notification.close()`).
+    NotificationClosed(u64),
     /// Una página quiere abrir otra aplicación. `origin = None`: se deduce de la pestaña.
     External { uri: String, origin: Option<String>, user: bool },
     Zoom(f64),
@@ -61,6 +66,8 @@ impl std::fmt::Debug for Ev {
             Ev::DownloadChanged => "DownloadChanged",
             Ev::Permission(..) => "Permission",
             Ev::ScriptDialog(..) => "ScriptDialog",
+            Ev::Notification(..) => "Notification",
+            Ev::NotificationClosed(..) => "NotificationClosed",
             Ev::External { .. } => "External",
             Ev::Zoom(_) => "Zoom",
             Ev::Navigated(_) => "Navigated",
@@ -149,6 +156,9 @@ pub struct Plumb {
     parked: HashMap<TabId, crate::web::WebTab>,
     asks: VecDeque<Ask>,
     dialog: Option<prompt::Dialog>,
+    /// Notificaciones de las webs a la vista.
+    notes: Vec<notify::Note>,
+    next_note: u64,
     /// Hay que devolver el teclado a la página al cerrar la pregunta / la barra.
     refocus: bool,
     instance_rx: Option<Receiver<Vec<String>>>,
@@ -189,6 +199,8 @@ impl Plumb {
             parked: HashMap::new(),
             asks: VecDeque::new(),
             dialog: None,
+            notes: Vec::new(),
+            next_note: 0,
             refocus: false,
             instance_rx: None,
             queue: None,

@@ -3,7 +3,7 @@
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
     take_pwstr, ContextMenuRequestedEventHandler, DownloadStartingEventHandler, FindActiveMatchIndexChangedEventHandler, FindMatchCountChangedEventHandler, IsDefaultDownloadDialogOpenChangedEventHandler,
-    LaunchingExternalUriSchemeEventHandler,
+    LaunchingExternalUriSchemeEventHandler, NotificationReceivedEventHandler,
     NavigationCompletedEventHandler, PermissionRequestedEventHandler, ScriptDialogOpeningEventHandler, SourceChangedEventHandler, ZoomFactorChangedEventHandler,
 };
 use windows::core::{Interface, BOOL, PWSTR};
@@ -89,6 +89,21 @@ pub unsafe fn hook(view: &WebView, id: TabId, push: impl Fn(WebEvent) + Clone + 
                         let _ = w9.CloseDefaultDownloadDialog();
                     }
                 }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
+
+    // Notificaciones de la web: con las tarjetas de Surf Rust (`notify.rs`), no con el cuadro de Edge.
+    if let Ok(w24) = wv.cast::<ICoreWebView2_24>() {
+        let p = push.clone();
+        w24.add_NotificationReceived(
+            &NotificationReceivedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                args.SetHandled(true)?;
+                let origin = pwstr(|s| args.SenderOrigin(s));
+                p(WebEvent::Plumb(id, Ev::Notification(origin, args.Notification()?)));
                 Ok(())
             })),
             &mut token,
