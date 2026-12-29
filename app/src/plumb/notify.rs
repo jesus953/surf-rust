@@ -5,7 +5,7 @@
 //! transparentes: así cada tarjeta lleva las esquinas redondeadas de Windows 11).
 //!
 //! Como en un navegador: a los 7 s se va (con el ratón encima espera; las que piden `requireInteraction`, no se van),
-//! una con la misma etiqueta (`tag`) sustituye a la anterior, como mucho 3 a la vez, suena el aviso de Windows salvo
+//! una con la misma etiqueta (`tag`) sustituye a la anterior, como mucho 3 a la vez, suena una brisa suave salvo
 //! las silenciosas, y un clic abre Surf Rust en la pestaña que la mandó (la página recibe su `click`).
 use std::time::{Duration, Instant};
 
@@ -318,11 +318,15 @@ fn style_window(title: &str) -> bool {
     }
 }
 
-/// El sonido de notificación de Windows (el del usuario).
+/// Sonido propio de las notificaciones: una brisa de aire muy suave (`assets/sound/brisa.wav`, sintetizado con
+/// `tools/brisa.py`; menos de un segundo, pico a −20 dBFS).
+static BRISA: &[u8] = include_bytes!("../../assets/sound/brisa.wav");
+
 fn sound() {
-    use windows::core::w;
-    use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC, SND_NODEFAULT};
+    use windows::core::PCWSTR;
+    use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
+    // SAFETY: con `SND_MEMORY` el puntero es el WAV entero; es estático, así que sigue vivo mientras suena.
     unsafe {
-        let _ = PlaySoundW(w!("Notification.Default"), None, SND_ALIAS | SND_ASYNC | SND_NODEFAULT);
+        let _ = PlaySoundW(PCWSTR(BRISA.as_ptr() as *const u16), None, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
     }
 }
