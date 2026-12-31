@@ -20,6 +20,7 @@ mod settings;
 mod notes;
 mod palette;
 mod pip;
+mod fpip;
 mod plumb;
 mod render;
 mod shapes;
@@ -128,6 +129,8 @@ struct App {
     setwin_backdrop_key: Option<(colors::Preset, bool, bool)>,
     /// Bloc de notas: panel derecho y notas abiertas como pestaña (ver `notes/`).
     notes: notes::Notes,
+    /// Reproductor flotante (PiP con el estilo de Surf; `fpip.rs`).
+    fpip: fpip::State,
     /// «Mis cosas» (Ctrl+O) y guardar (ver `stuff/`).
     stuff: stuff::Stuff,
     /// Extensiones: botón, emergentes, instalación (`ext/`).
@@ -288,6 +291,7 @@ impl App {
             setwin: settings::Window::new(profile.clone()),
             setwin_backdrop_key: None,
             notes: notes::Notes::new(&profile),
+            fpip: Default::default(),
             stuff: stuff::Stuff::new(&profile),
             ext: ext::Exts::new(profile.clone(), egui_ctx.clone()),
             chat: chat::Chat::new(&profile),
@@ -497,7 +501,8 @@ impl App {
     /// el mininavegador se enseñan solos en cada fotograma).
     fn window_minimized(&mut self, ctx: &egui::Context, minimized: bool) {
         if minimized {
-            for w in self.tabs.iter().filter_map(|t| t.web.as_ref()) {
+            let floating = self.fpip.tab();
+            for w in self.tabs.iter().filter(|t| Some(t.id) != floating).filter_map(|t| t.web.as_ref()) {
                 w.show(false);
             }
             for h in [&mut self.notes.side, &mut self.notes.full].into_iter().flatten() {
@@ -732,6 +737,7 @@ impl App {
                         self.topbar_until = Some(Instant::now() + Duration::from_millis(900));
                     }
                 }
+                WebEvent::FPip(id, msg) => self.fpip_event(ctx, id, &msg),
                 WebEvent::Edge(_, _) => {
                     if self.sidebar_hidden {
                         self.peek_until = Some(Instant::now() + Duration::from_millis(900));
@@ -958,6 +964,8 @@ impl eframe::App for App {
         self.settings_logic(ctx);
         // Notificaciones de las webs: aquí y no en `ui`, que con la ventana minimizada no se llama.
         self.plumb_notes_logic(ctx);
+        // Reproductor flotante: también con la ventana principal minimizada.
+        self.fpip_frame(ctx);
         let minimized = ctx.input(|i| i.viewport().minimized).unwrap_or(false);
         if minimized != self.was_minimized {
             self.was_minimized = minimized;
@@ -1237,8 +1245,13 @@ impl eframe::App for App {
             self.notes_full(ui, full, web_rect, &ctx, frame.embedded_views());
         } else if !self.desk.visible() && !self.mini_covers_page() {
             // Foto de la página para el cajón de Mis cosas, debajo de la página (`stuff/backdrop.rs`).
-            self.stuff_under_page(ui, web_rect);
-            egui::EmbeddedView::new(web_id()).above().show_in(ui, web_rect);
+            if self.tabs.get(self.active).map(|t| t.id).is_some_and(|id| self.fpip.tab() == Some(id)) {
+                // La página está en la ventana flotante: aquí, el aviso para traerla.
+                self.fpip_placeholder(ui, web_rect);
+            } else {
+                self.stuff_under_page(ui, web_rect);
+                egui::EmbeddedView::new(web_id()).above().show_in(ui, web_rect);
+            }
         }
         self.overlays.clear();
         self.overlays.extend(bar_holes);
@@ -1350,8 +1363,13 @@ impl eframe::App for App {
             && self.tabs.get(self.active).is_some_and(|t| t.web.is_none() && !self.life.hold(t.id) && notes::note_of_url(&t.url).is_none() && t.last_active.elapsed() < Duration::from_secs(1));
         let keep = if pending { ctx.data(|d| d.get_temp::<TabId>(shown_key)) } else { None };
         let radius = if self.fullscreen_web { 0 } else { (WEB_RADIUS * ppp).round() as i32 };
+        let floating = self.fpip.tab();
         for t in &self.tabs {
             let Some(w) = &t.web else { continue };
+            // En la ventana flotante: ni se coloca ni se oculta desde aquí.
+            if floating == Some(t.id) {
+                continue;
+            }
             match (Some(t.id) == active_id, view) {
                 (true, Some(v)) => {
                     let r = px(&v.visible);

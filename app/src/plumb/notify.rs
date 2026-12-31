@@ -228,7 +228,7 @@ fn paint(ui: &mut egui::Ui, note: &Note, dark: bool) -> (Option<Act>, bool) {
     }
     let mut p = p;
     p.set_opacity(k);
-    let card = ui.interact(full, ui.id().with("card"), Sense::click());
+    let card = ui.interact(full, ui.scope_id().with("card"), Sense::click());
     let hovered = card.hovered() || ctx.input(|i| i.pointer.hover_pos()).is_some_and(|q| full.contains(q));
     let pad = 14.0;
     let x = full.left() + pad;
@@ -247,7 +247,7 @@ fn paint(ui: &mut egui::Ui, note: &Note, dark: bool) -> (Option<Act>, bool) {
     let head_w = close.left() - 8.0 - (fav.right() + 8.0);
     let g = crate::ellipsize(&p, &format!("{host} · {}", crate::i18n::tr("ahora")), crate::theme::ui(12.0, 450), fg.gamma_multiply(0.6), head_w);
     p.galley(pos2(fav.right() + 8.0, fav.center().y - g.size().y / 2.0), g, fg);
-    let cr = ui.interact(close, ui.id().with("close"), Sense::click());
+    let cr = ui.interact(close, ui.scope_id().with("close"), Sense::click());
     if hovered {
         if cr.hovered() {
             p.rect_filled(close, 6.0, Color32::from_black_alpha(if dark { 60 } else { 18 }));
@@ -288,7 +288,7 @@ fn paint(ui: &mut egui::Ui, note: &Note, dark: bool) -> (Option<Act>, bool) {
 }
 
 /// Zona de trabajo (sin la barra de tareas) del monitor de la ventana principal, en puntos.
-fn work_area(main: Option<windows::Win32::Foundation::HWND>, ppp: f32) -> Option<Rect> {
+pub(super) fn work_area(main: Option<windows::Win32::Foundation::HWND>, ppp: f32) -> Option<Rect> {
     use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
     let h = main?;
     unsafe {

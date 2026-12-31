@@ -44,6 +44,8 @@ pub enum WebEvent {
     Adopt(TabId, String, TabId),
     /// El ratón tocó un borde de la página: "top" (barra superior colapsable) o "left" (barra lateral oculta).
     Edge(TabId, &'static str),
+    /// Reproductor flotante (`assets/fpip.js`): "open", "close", "back", "drag", "size:<esquina>" (ver `fpip.rs`).
+    FPip(TabId, String),
     /// El webview ha recibido el foco del teclado (clic dentro de la página): cierra los menús de la interfaz.
     Focus(TabId),
     /// Mensaje de extensiones desde la página (`surf-ext-…`) y URL de la página que lo manda.
@@ -58,6 +60,9 @@ pub enum WebEvent {
 const EDGE_JS: &str = r#"(()=>{ if (window.top!==window || window.__surfEdge) return; window.__surfEdge=1; let last=0;
 addEventListener('mousemove', e=>{ const z = e.clientY<=4 ? 'top' : (e.clientX<=6 ? 'left' : ''); if(!z) return; const n=Date.now(); if(n-last<150) return; last=n;
 try{ window.ipc.postMessage('surf-edge:'+z); }catch(_){} }, {passive:true, capture:true}); })();"#;
+
+/// Reproductor flotante con el estilo de Surf en vez de la imagen dentro de imagen de Chromium (ver `fpip.rs`).
+const FPIP_JS: &str = include_str!("../assets/fpip.js");
 
 /// Script de página: Mayús+clic en un enlace → mininavegador (como Surf), sin abrir la ventana nueva del motor.
 const MINI_JS: &str = r#"(()=>{ if (window.top!==window || window.__surfMini) return; window.__surfMini=1;
@@ -195,7 +200,16 @@ impl Web {
             .with_initialization_script(KEY_JS)
             .with_initialization_script(crate::ext::store_script())
             .with_initialization_script(crate::life::page::LIFE_JS)
+            .with_initialization_script(FPIP_JS)
             .with_ipc_handler(move |req| match req.body().as_str() {
+                // Solo desde YouTube (el único sitio donde se pone, de momento).
+                m if m.starts_with("surf-fpip:") => {
+                    let uri = req.uri().to_string();
+                    let host = url::Url::parse(&uri).ok().and_then(|u| u.host_str().map(str::to_owned)).unwrap_or_default();
+                    if host == "youtube.com" || host.ends_with(".youtube.com") {
+                        p4(WebEvent::FPip(id, m["surf-fpip:".len()..].to_owned()));
+                    }
+                }
                 "surf-edge:top" => p4(WebEvent::Edge(id, "top")),
                 "surf-edge:left" => p4(WebEvent::Edge(id, "left")),
                 // Cualquier página puede mandar esto: solo direcciones que ella misma podría abrir y con el usuario delante.

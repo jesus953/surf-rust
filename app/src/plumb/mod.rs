@@ -169,6 +169,11 @@ pub struct Plumb {
     last_poll: Instant,
 }
 
+/// Zona de trabajo (sin la barra de tareas) del monitor de la ventana principal, en puntos.
+pub(crate) fn work_area_pts(main: Option<windows::Win32::Foundation::HWND>, ppp: f32) -> Option<egui::Rect> {
+    notify::work_area(main, ppp)
+}
+
 impl Plumb {
     /// La pestaña estrena webview: su zoom vuelve a ser el de fábrica hasta que se le ponga el del sitio.
     pub fn fresh_view(&mut self, id: TabId) {

@@ -297,6 +297,8 @@ static TABLE: &[(&str, &str, &str)] = &[
     ("desk.untitled", "Sin título", "Untitled"),
     ("stuff.import_title", "Importar archivos a Mis cosas", "Import files to My Stuff"),
     ("stuff.imported_n", "archivos guardados en Mis cosas", "files saved to My Stuff"),
+    ("fpip.here", "Este vídeo se está viendo en la ventana flotante", "This video is playing in the floating window"),
+    ("fpip.back", "Traer el vídeo aquí", "Bring the video back"),
     // Visión (`chat/shot.rs`): píldora de instrucciones sobre la página.
     ("vision.instructions", "Haz clic y arrastra para usar Visión", "Click and drag to use Vision"),
     ("vision.save", "Guardar", "Save"),
