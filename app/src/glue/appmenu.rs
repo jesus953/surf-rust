@@ -130,8 +130,6 @@ impl Item {
         Some(match self.cmd {
             Cmd::DefaultBrowser => "registrarse como navegador predeterminado es cosa del instalador; la app no escribe en el registro",
             Cmd::Invite => "las invitaciones eran del servidor de Deta, que ya no existe (Ajustes dice «no disponible»)",
-            Cmd::Screenshot if !st.has_tab => "no hay ninguna página abierta",
-            Cmd::ImportFiles => "Mis cosas aún no importa archivos desde un cuadro (sí arrastrándolos)",
             Cmd::ToggleAnnotations => "la barra de anotaciones de Surf no existe en la app",
             Cmd::Adblocker => "Surf traía un bloqueador propio (Ghostery); aquí bloquean las extensiones (uBlock, Adblock)",
             Cmd::HistorySwipe => "el gesto de deslizar para atrás/adelante no existe en la app",

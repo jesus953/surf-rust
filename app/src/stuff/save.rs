@@ -3,7 +3,7 @@
 //! Como Surf (`bookmarkPage` + `Oo`/`F` de `main.read.js`): la página se extrae con el script de `surf-ai`
 //! (Readability), se crea o reutiliza el recurso y el botón de la pestaña pasa por «guardando» → «hecho»; si falla,
 //! aviso «¡No se ha podido guardar la página!».
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
@@ -205,6 +205,47 @@ impl App {
     }
 
     /// Archivo del disco (soltado sobre Mis cosas o sobre la pila; `drag/local`).
+    /// «Archivo → Importar archivos» (Surf: importar a Mis cosas): cuadro de Windows para elegir uno o varios
+    /// archivos; se guardan en Mis cosas como los soltados desde el Explorador. El cuadro va en otro hilo.
+    pub(crate) fn stuff_import_dialog(&mut self) {
+        if self.stuff.import_rx.is_some() {
+            return;
+        }
+        let owner = self.main_hwnd.map(|h| h.0 as isize).unwrap_or(0);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let repaint = self.stuff.repaint.clone();
+        let title = crate::i18n::tr("Importar archivos a Mis cosas").to_owned();
+        let _ = std::thread::Builder::new().name("surf-importar".into()).spawn(move || {
+            let _ = tx.send(open_files_dialog(owner, &title));
+            if let Some(c) = repaint {
+                c.request_repaint();
+            }
+        });
+        self.stuff.import_rx = Some(rx);
+    }
+
+    /// Cada fotograma: lo elegido en el cuadro de importar.
+    pub(crate) fn stuff_import_poll(&mut self) {
+        let Some(rx) = &self.stuff.import_rx else { return };
+        let Ok(files) = rx.try_recv() else { return };
+        self.stuff.import_rx = None;
+        let files: Vec<PathBuf> = files.into_iter().filter(|p| p.is_file()).collect();
+        if files.is_empty() {
+            return;
+        }
+        let one = files.len() == 1;
+        let mut ok = 0;
+        for f in &files {
+            if self.stuff_save_file(f, "import/local", one).is_some() {
+                ok += 1;
+            }
+        }
+        if !one && ok > 0 {
+            self.kit.toasts.success(format!("{ok} {}", crate::i18n::tr("archivos guardados en Mis cosas")));
+        }
+        self.mark(&format!("mis cosas: importados {ok} de {} archivos", files.len()));
+    }
+
     pub(crate) fn stuff_save_file(&mut self, path: &Path, action: &str, toast: bool) -> Option<String> {
         let tid = toast.then(|| self.kit.toasts.loading(crate::i18n::tr("Guardando en Mis cosas...")));
         let res = self.stuff.store().map(|s| data::save_file(s, path, action));
@@ -300,5 +341,63 @@ impl App {
         } else {
             self.icons.paint(p, name, rect, tint);
         }
+    }
+}
+
+/// Cuadro «Abrir» de Windows con selección múltiple. Devuelve las rutas elegidas (vacío si se cancela).
+fn open_files_dialog(owner: isize, title: &str) -> Vec<PathBuf> {
+    use windows::core::{HSTRING, PCWSTR, PWSTR};
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Controls::Dialogs::{GetOpenFileNameW, OFN_ALLOWMULTISELECT, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW};
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    }
+    let mut buf = vec![0u16; 64 * 1024];
+    let title_w = HSTRING::from(title);
+    let mut ofn = OPENFILENAMEW {
+        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: HWND(owner as *mut _),
+        lpstrFile: PWSTR(buf.as_mut_ptr()),
+        nMaxFile: buf.len() as u32,
+        lpstrTitle: PCWSTR(title_w.as_ptr()),
+        Flags: OFN_EXPLORER | OFN_ALLOWMULTISELECT | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR,
+        ..Default::default()
+    };
+    if !unsafe { GetOpenFileNameW(&mut ofn) }.as_bool() {
+        return Vec::new();
+    }
+    parse_multiselect(&buf)
+}
+
+/// Resultado de `OFN_ALLOWMULTISELECT | OFN_EXPLORER`: «ruta\0» con un solo archivo, o «carpeta\0a\0b\0\0» con varios.
+fn parse_multiselect(buf: &[u16]) -> Vec<PathBuf> {
+    let mut parts = Vec::new();
+    let mut start = 0;
+    for (i, c) in buf.iter().enumerate() {
+        if *c == 0 {
+            if i == start {
+                break;
+            }
+            parts.push(String::from_utf16_lossy(&buf[start..i]));
+            start = i + 1;
+        }
+    }
+    match parts.len() {
+        0 => Vec::new(),
+        1 => vec![PathBuf::from(&parts[0])],
+        _ => parts[1..].iter().map(|n| PathBuf::from(&parts[0]).join(n)).collect(),
+    }
+}
+
+#[cfg(test)]
+mod import_tests {
+    #[test]
+    fn multiselect_one_and_many() {
+        let w = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+        let one = [w("C:\\a\\x.png"), vec![0, 0]].concat();
+        assert_eq!(super::parse_multiselect(&one), vec![std::path::PathBuf::from("C:\\a\\x.png")]);
+        let many = [w("C:\\a"), vec![0], w("x.png"), vec![0], w("y.pdf"), vec![0, 0]].concat();
+        assert_eq!(super::parse_multiselect(&many), vec![std::path::PathBuf::from("C:\\a\\x.png"), std::path::PathBuf::from("C:\\a\\y.pdf")]);
     }
 }

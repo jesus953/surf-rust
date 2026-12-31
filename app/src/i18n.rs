@@ -295,6 +295,8 @@ static TABLE: &[(&str, &str, &str)] = &[
     ("page.dialog.leave", "Salir", "Leave"),
     ("note.now", "ahora", "now"),
     ("desk.untitled", "Sin título", "Untitled"),
+    ("stuff.import_title", "Importar archivos a Mis cosas", "Import files to My Stuff"),
+    ("stuff.imported_n", "archivos guardados en Mis cosas", "files saved to My Stuff"),
     // Visión (`chat/shot.rs`): píldora de instrucciones sobre la página.
     ("vision.instructions", "Haz clic y arrastra para usar Visión", "Click and drag to use Vision"),
     ("vision.save", "Guardar", "Save"),

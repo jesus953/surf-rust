@@ -210,8 +210,10 @@ impl App {
             Cmd::ReloadApp | Cmd::ForceReloadApp => self.glue_restart(ctx, Vec::new()),
             // Desactivados en el menú (ver `appmenu::Item::reason`).
             // Captura de un área de la página (chat: `chat/shot.rs`).
+            // Visión también sobre el escritorio (fotografía la ventana entera).
             Cmd::Screenshot => self.chat_shot_start(),
-            Cmd::DefaultBrowser | Cmd::Invite | Cmd::ImportFiles | Cmd::ToggleAnnotations | Cmd::Adblocker | Cmd::HistorySwipe | Cmd::AppDevTools | Cmd::CheatSheet | Cmd::Changelog | Cmd::Feedback | Cmd::Shortcuts => {}
+            Cmd::ImportFiles => self.stuff_import_dialog(),
+            Cmd::DefaultBrowser | Cmd::Invite | Cmd::ToggleAnnotations | Cmd::Adblocker | Cmd::HistorySwipe | Cmd::AppDevTools | Cmd::CheatSheet | Cmd::Changelog | Cmd::Feedback | Cmd::Shortcuts => {}
         }
     }
 }

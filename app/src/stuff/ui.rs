@@ -155,6 +155,7 @@ impl App {
     /// `self.overlays.clear()`.
     pub(crate) fn stuff_show(&mut self, ctx: &egui::Context, full: Rect, web: Rect) {
         self.stuff_frame(ctx);
+        self.stuff_import_poll();
         self.stuff_stack_drag_update(ctx);
         self.stuff_shot_poll(ctx, web);
         if self.stuff.open && self.stuff.shot.waiting() {
